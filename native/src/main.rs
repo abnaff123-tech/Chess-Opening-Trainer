@@ -37,6 +37,8 @@ struct App {
     mode: Mode, theme: usize, history: Vec<Move>, redo: Vec<Move>, selected: Option<Square>, flipped: bool,
     engine: Option<Engine>, analyse: bool, eval: String, searched: String, elo: u32, side: Color,
     line: usize, reply_at: Option<Instant>, message: String,
+    /// The mode the menu was opened from, and the Free play game kept while elsewhere.
+    back: Mode, free: (Vec<Move>, Vec<Move>),
 }
 
 fn lines() -> Vec<[&'static str; 3]> { LINES.lines().filter_map(|l| { let mut p = l.split('|'); Some([p.next()?, p.next()?, p.next()?]) }).collect() }
@@ -47,10 +49,27 @@ impl App {
         for m in &self.history { p.play_unchecked(m); }
         p
     }
+    fn new() -> App {
+        App { mode: Mode::Menu, theme: 3, history: vec![], redo: vec![], selected: None, flipped: false, engine: None,
+            analyse: false, eval: String::new(), searched: String::new(), elo: 1500, side: Color::White, line: 0,
+            reply_at: None, message: String::new(), back: Mode::Menu, free: (vec![], vec![]) }
+    }
+    /// Show the menu without disturbing the game underneath.
+    fn menu(&mut self) { if self.mode != Mode::Menu { self.back = self.mode; self.mode = Mode::Menu; self.selected = None; } }
+    /// Leave the menu: resume the same section, or open another one.
+    fn go(&mut self, mode: Mode) {
+        if mode == self.back { self.mode = mode; } else { self.mode = self.back; self.open(mode); self.back = mode; }
+    }
+    fn new_game(&mut self) {
+        if self.mode == Mode::Free { self.history.clear(); self.redo.clear(); }
+        self.open(self.mode);
+    }
     fn open(&mut self, mode: Mode) {
+        if self.mode == Mode::Free { self.free = (std::mem::take(&mut self.history), std::mem::take(&mut self.redo)); }
         self.mode = mode; self.history.clear(); self.redo.clear(); self.selected = None; self.reply_at = None;
         self.analyse = false; self.eval.clear(); self.searched.clear(); self.message.clear(); self.engine = None;
         self.flipped = mode == Mode::Bot && self.side == Color::Black;
+        if mode == Mode::Free { (self.history, self.redo) = std::mem::take(&mut self.free); }
         if matches!(mode, Mode::Learn | Mode::Drill) {
             let opening = lines()[self.line][0];
             self.flipped = ["caro", "kid", "scan", "najd", "fren", "slav", "nimz"].contains(&opening);
@@ -158,7 +177,7 @@ impl App {
         }
     }
     fn panel(&mut self, ui: &mut egui::Ui) {
-        if ui.button("☰ Menu").clicked() { self.open(Mode::Menu); return; }
+        if ui.button("☰ Menu").clicked() { self.menu(); return; }
         let pos = self.position();
         ui.heading(if pos.is_checkmate() { "Checkmate" } else if pos.is_game_over() { "Draw" } else if pos.turn() == Color::White { "White to move" } else { "Black to move" });
         ui.label(&self.message);
@@ -183,7 +202,7 @@ impl App {
             _ => {}
         }
         ui.horizontal(|ui| {
-            if ui.button("New game").clicked() { self.open(self.mode); }
+            if ui.button("New game").clicked() { self.new_game(); }
             if ui.button("Flip board").clicked() { self.flipped = !self.flipped; }
             if matches!(self.mode, Mode::Free | Mode::Pass) {
                 if ui.button("Undo").clicked() { if let Some(m) = self.history.pop() { self.redo.push(m); } }
@@ -208,7 +227,10 @@ impl eframe::App for App {
         let mut visuals = egui::Visuals::dark();
         visuals.panel_fill = rgb(THEMES[self.theme].3);
         ctx.set_visuals(visuals);
-        if let Some(at) = self.reply_at {
+        if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+            if self.mode != Mode::Menu { self.menu(); } else if self.back != Mode::Menu { self.mode = self.back; }
+        }
+        if let Some(at) = self.reply_at.filter(|_| self.mode != Mode::Menu) {
             if Instant::now() >= at { self.reply_at = None; if let Some(m) = self.book() { self.play(m); } }
             else { ctx.request_repaint_after(at - Instant::now()); }
         }
@@ -219,7 +241,7 @@ impl eframe::App for App {
                 ui.heading("Chess Opening Trainer");
                 ui.add_space(20.0);
                 for (label, mode) in [("Free play", Mode::Free), ("Play bot", Mode::Bot), ("Openings", Mode::Learn), ("Pass and play", Mode::Pass)] {
-                    if ui.add_sized([280.0, 46.0], egui::Button::new(label)).clicked() { self.open(mode); }
+                    if ui.add_sized([280.0, 46.0], egui::Button::new(label)).clicked() { self.go(mode); }
                 }
                 ui.add_space(12.0);
                 ui.label("Theme");
@@ -237,8 +259,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions { viewport: egui::ViewportBuilder::default().with_inner_size([1100.0, 800.0]), ..Default::default() };
     eframe::run_native("Chess Opening Trainer", options, Box::new(|cc| {
         egui_extras::install_image_loaders(&cc.egui_ctx);
-        Ok(Box::new(App { mode: Mode::Menu, theme: 0, history: vec![], redo: vec![], selected: None, flipped: false, engine: None,
-            analyse: false, eval: String::new(), searched: String::new(), elo: 1500, side: Color::White, line: 0, reply_at: None, message: String::new() }))
+        Ok(Box::new(App::new()))
     }))
 }
 
@@ -256,5 +277,19 @@ mod tests {
                 position.play_unchecked(&m.unwrap_or_else(|| panic!("{opening} {name}: {san}")));
             }
         }
+    }
+
+    #[test]
+    fn free_play_survives_menu_and_other_modes() {
+        let mut app = App::new();
+        app.go(Mode::Free);
+        let m = app.position().legal_moves()[0].clone();
+        app.play(m);
+        app.menu(); app.go(Mode::Pass);
+        assert!(app.history.is_empty());
+        app.menu(); app.go(Mode::Free);
+        assert_eq!(app.history.len(), 1);
+        app.new_game();
+        assert!(app.history.is_empty());
     }
 }
