@@ -6,7 +6,7 @@
 | `ui/index.html` | Interface, themes, artwork, opening lines and chess.js in one file |
 | `src-tauri/src/main.rs` | Window, engine processes, Lichess and Chess.com requests |
 | `src-tauri/src/bridge.js` | Provides `window.native` to the page |
-| `src-tauri/src/review.rs` | Move classification and accuracy |
+| `native/src/review.rs` | Move classification and accuracy (shared with the native app) |
 | `test/compare_review.js` | Compares `review.rs` with the original `review_math.js` |
 
 The page starts an engine and sends it UCI commands. Rust returns each output line as an
@@ -21,6 +21,7 @@ To compare the review maths (needs Node.js, chess.js 0.10.3 and the original rep
 | Path | Purpose |
 |---|---|
 | `native/src/main.rs` | Whole app: state, engine, board and panels |
+| `native/src/analysis.rs` | Runs the engine over a game for review |
 | `native/assets/lines.txt` | Opening lines, one per row: `opening\|name\|SAN moves` |
 | `native/assets/*.svg` | Piece art |
 

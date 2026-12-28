@@ -3,6 +3,11 @@ use eframe::egui::{self, vec2, Color32, Rect, Sense};
 use shakmaty::{fen::Fen, san::{San, SanPlus}, uci::UciMove, CastlingMode, Chess, Color, EnPassantMode, Move, Position, Role, Square};
 use std::{io::{BufRead, BufReader, Write}, process::{Child, ChildStdin, Command, Stdio}, sync::mpsc, time::{Duration, Instant}};
 
+mod analysis;
+#[allow(dead_code)] // some fields are only read by the Tauri build
+mod review;
+use analysis::Reviewer;
+
 const LINES: &str = include_str!("../assets/lines.txt");
 /// name, light square, dark square, background
 const THEMES: [(&str, u32, u32, u32); 5] = [("Default", 0xeeeed2, 0x769656, 0x312e2b), ("Sakura", 0xf6dce8, 0x8a5a9e, 0x2b1650),
@@ -38,7 +43,7 @@ struct App {
     engine: Option<Engine>, analyse: bool, eval: String, searched: String, elo: u32, side: Color,
     line: usize, reply_at: Option<Instant>, message: String,
     /// The mode the menu was opened from, and the Free play game kept while elsewhere.
-    back: Mode, free: (Vec<Move>, Vec<Move>),
+    back: Mode, free: (Vec<Move>, Vec<Move>), reviewer: Option<Reviewer>,
 }
 
 fn lines() -> Vec<[&'static str; 3]> { LINES.lines().filter_map(|l| { let mut p = l.split('|'); Some([p.next()?, p.next()?, p.next()?]) }).collect() }
@@ -52,16 +57,17 @@ impl App {
     fn new() -> App {
         App { mode: Mode::Menu, theme: 3, history: vec![], redo: vec![], selected: None, flipped: false, engine: None,
             analyse: false, eval: String::new(), searched: String::new(), elo: 1500, side: Color::White, line: 0,
-            reply_at: None, message: String::new(), back: Mode::Menu, free: (vec![], vec![]) }
+            reply_at: None, message: String::new(), back: Mode::Menu, free: (vec![], vec![]), reviewer: None }
     }
     /// Show the menu without disturbing the game underneath.
-    fn menu(&mut self) { if self.mode != Mode::Menu { self.back = self.mode; self.mode = Mode::Menu; self.selected = None; } }
+    fn menu(&mut self) { if self.mode != Mode::Menu { self.back = self.mode; self.mode = Mode::Menu; self.selected = None; }
+        if self.reviewer.as_ref().is_some_and(|r| r.result.is_none()) { self.reviewer = None; } }
     /// Leave the menu: resume the same section, or open another one.
     fn go(&mut self, mode: Mode) {
         if mode == self.back { self.mode = mode; } else { self.mode = self.back; self.open(mode); self.back = mode; }
     }
     fn new_game(&mut self) {
-        if self.mode == Mode::Free { self.history.clear(); self.redo.clear(); }
+        if self.mode == Mode::Free { self.history.clear(); self.redo.clear(); self.reviewer = None; }
         self.open(self.mode);
     }
     fn open(&mut self, mode: Mode) {
@@ -95,6 +101,34 @@ impl App {
             self.reply_at = Some(Instant::now() + Duration::from_millis(600));
         }
         self.play(m);
+    }
+    /// For each move played: is the game still inside one of the opening lines?
+    fn in_repertoire(&self) -> Vec<bool> {
+        let mut p = Chess::default();
+        let played: Vec<String> = self.history.iter().map(|m| SanPlus::from_move_and_play_unchecked(&mut p, m).to_string()).collect();
+        let all = lines();
+        (1..=played.len()).map(|n| all.iter().any(|l| {
+            let mut book = l[2].split(' ');
+            played[..n].iter().all(|m| book.next().is_some_and(|b| b.trim_end_matches(['+', '#']) == m.trim_end_matches(['+', '#'])))
+        })).collect()
+    }
+    fn review_panel(&mut self, ui: &mut egui::Ui) {
+        let Some(r) = &self.reviewer else {
+            if !self.history.is_empty() && ui.button("Review game").clicked() {
+                self.analyse = false;
+                self.reviewer = Some(Reviewer::new(ui.ctx().clone(), &self.history, self.in_repertoire()));
+            }
+            return;
+        };
+        match &r.result {
+            None => { ui.label(format!("Analysing position {} of {}", r.done() + 1, r.game.fens.len())); }
+            Some(Err(e)) => { ui.label(e); }
+            Some(Ok(review)) => {
+                let show = |a: &Option<review::Accuracy>| a.as_ref().map_or("-".into(), |a| format!("{:.0}%", a.blended));
+                ui.label(format!("Accuracy: White {}, Black {}", show(&review.accuracy.w), show(&review.accuracy.b)));
+            }
+        }
+        if ui.button(if r.result.is_none() { "Cancel review" } else { "Clear review" }).clicked() { self.reviewer = None; }
     }
     fn drive_engine(&mut self, ctx: &egui::Context) {
         let pos = self.position();
@@ -182,7 +216,7 @@ impl App {
         ui.heading(if pos.is_checkmate() { "Checkmate" } else if pos.is_game_over() { "Draw" } else if pos.turn() == Color::White { "White to move" } else { "Black to move" });
         ui.label(&self.message);
         match self.mode {
-            Mode::Free => { ui.checkbox(&mut self.analyse, "Engine on"); if self.analyse { ui.label(&self.eval); } else { self.searched.clear(); } }
+            Mode::Free => { self.review_panel(ui); ui.checkbox(&mut self.analyse, "Engine on"); if self.analyse { ui.label(&self.eval); } else { self.searched.clear(); } }
             Mode::Bot => {
                 ui.add(egui::Slider::new(&mut self.elo, 1320..=3190).text("Elo"));
                 if ui.button("Switch sides (new game)").clicked() { self.side = !self.side; self.open(Mode::Bot); }
@@ -215,7 +249,13 @@ impl App {
             let mut text = String::new();
             for (i, m) in self.history.iter().enumerate() {
                 if i % 2 == 0 { text += &format!("\n{}. ", i / 2 + 1); }
-                text += &format!("{}  ", SanPlus::from_move_and_play_unchecked(&mut p, m));
+                text += &format!("{}", SanPlus::from_move_and_play_unchecked(&mut p, m));
+                // Ratings show only while the moves match the reviewed game.
+                if let Some(Reviewer { game, result: Some(Ok(review)), .. }) = self.reviewer.as_ref().filter(|_| self.mode == Mode::Free) {
+                    let same = game.ucis.get(..=i).is_some_and(|u| u.iter().zip(&self.history).all(|(u, m)| *u == m.to_uci(CastlingMode::Standard).to_string()));
+                    if let Some(rated) = review.moves.get(i).filter(|_| same) { text += &format!(" ({})", rated.cls); }
+                }
+                text += "  ";
             }
             ui.label(text.trim_start());
         });
@@ -235,6 +275,10 @@ impl eframe::App for App {
             else { ctx.request_repaint_after(at - Instant::now()); }
         }
         self.drive_engine(ctx);
+        if let Some(r) = self.reviewer.as_mut().filter(|r| r.result.is_none()) {
+            r.step();
+            ctx.request_repaint_after(Duration::from_millis(100));
+        }
         if self.mode == Mode::Menu {
             egui::CentralPanel::default().show(ctx, |ui| ui.vertical_centered(|ui| {
                 ui.add_space(60.0);
