@@ -4,12 +4,14 @@ use shakmaty::{fen::Fen, san::{San, SanPlus}, uci::UciMove, CastlingMode, Chess,
 use std::{io::{BufRead, BufReader, Write}, process::{Child, ChildStdin, Command, Stdio}, sync::mpsc, time::{Duration, Instant}};
 
 mod analysis;
+mod engine_file;
 mod progress;
 #[allow(dead_code)] // some fields are only read by the Tauri build
 mod review;
 use analysis::Reviewer;
 use progress::{now, Saved};
 
+const APP_ID: &str = "Chess Opening Trainer";
 const LINES: &str = include_str!("../assets/lines.txt");
 /// name, light square, dark square, background
 const THEMES: [(&str, u32, u32, u32); 5] = [("Default", 0xeeeed2, 0x769656, 0x312e2b), ("Sakura", 0xf6dce8, 0x8a5a9e, 0x2b1650),
@@ -22,9 +24,7 @@ enum Mode { Menu, Free, Bot, Pass, Learn, Drill }
 struct Engine { child: Child, input: ChildStdin, output: mpsc::Receiver<String>, pending: u32 }
 impl Engine {
     fn start(ctx: egui::Context) -> Option<Engine> {
-        let name = if cfg!(windows) { "stockfish.exe" } else { "stockfish" };
-        let beside = std::env::current_exe().ok()?.parent()?.join(name);
-        let path = if beside.exists() { beside } else { std::path::Path::new("../src-tauri/engine").join(name) };
+        let path = engine_file::path()?;
         let mut command = Command::new(path);
         command.stdin(Stdio::piped()).stdout(Stdio::piped());
         #[cfg(windows)]
@@ -348,7 +348,7 @@ impl eframe::App for App {
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions { viewport: egui::ViewportBuilder::default().with_inner_size([1100.0, 800.0]), ..Default::default() };
-    eframe::run_native("Chess Opening Trainer", options, Box::new(|cc| {
+    eframe::run_native(APP_ID, options, Box::new(|cc| {
         egui_extras::install_image_loaders(&cc.egui_ctx);
         let mut app = App::new();
         if let Some(saved) = cc.storage.and_then(|s| eframe::get_value(s, eframe::APP_KEY)) { app.saved = saved; }

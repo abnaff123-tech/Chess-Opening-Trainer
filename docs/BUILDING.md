@@ -23,8 +23,8 @@ Installers are written to `src-tauri/target/release/bundle/`.
     cd native
     cargo run --release
 
-`cargo run` finds the engine in `../src-tauri/engine/`. To share the built program, put
-`stockfish` (`stockfish.exe` on Windows) in the same folder as the executable.
+A release build packs Stockfish inside the program, so fetch it first (step 2). The result is one file:
+`native/target/release/chess-trainer-native` (`.exe` on Windows).
 
 ## Releases
 `.github/workflows/release.yml` builds the **Tauri** version when a `v*` tag is pushed. It has not been run yet.

@@ -1,0 +1,3 @@
+# Link the Microsoft C runtime into the .exe, so users need no redistributable.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
