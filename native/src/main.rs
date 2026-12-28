@@ -241,3 +241,20 @@ fn main() -> eframe::Result {
             analyse: false, eval: String::new(), searched: String::new(), elo: 1500, side: Color::White, line: 0, reply_at: None, message: String::new() }))
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_opening_line_is_legal() {
+        assert_eq!(lines().len(), 168);
+        for [opening, name, moves] in lines() {
+            let mut position = Chess::default();
+            for san in moves.split(' ') {
+                let m = san.trim_end_matches(['+', '#']).parse::<San>().ok().and_then(|s| s.to_move(&position).ok());
+                position.play_unchecked(&m.unwrap_or_else(|| panic!("{opening} {name}: {san}")));
+            }
+        }
+    }
+}
