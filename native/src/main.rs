@@ -4,9 +4,11 @@ use shakmaty::{fen::Fen, san::{San, SanPlus}, uci::UciMove, CastlingMode, Chess,
 use std::{io::{BufRead, BufReader, Write}, process::{Child, ChildStdin, Command, Stdio}, sync::mpsc, time::{Duration, Instant}};
 
 mod analysis;
+mod progress;
 #[allow(dead_code)] // some fields are only read by the Tauri build
 mod review;
 use analysis::Reviewer;
+use progress::{now, Saved};
 
 const LINES: &str = include_str!("../assets/lines.txt");
 /// name, light square, dark square, background
@@ -39,12 +41,14 @@ impl Engine {
 impl Drop for Engine { fn drop(&mut self) { let _ = self.child.kill(); let _ = self.child.wait(); } }
 
 struct App {
-    mode: Mode, theme: usize, history: Vec<Move>, redo: Vec<Move>, selected: Option<Square>, flipped: bool,
-    engine: Option<Engine>, analyse: bool, eval: String, searched: String, elo: u32, side: Color,
+    mode: Mode, saved: Saved, missed: bool, errors: bool, confirm_clear: bool, history: Vec<Move>, redo: Vec<Move>, selected: Option<Square>, flipped: bool,
+    engine: Option<Engine>, analyse: bool, eval: String, searched: String, side: Color,
     line: usize, reply_at: Option<Instant>, message: String,
     /// The mode the menu was opened from, and the Free play game kept while elsewhere.
     back: Mode, free: (Vec<Move>, Vec<Move>), reviewer: Option<Reviewer>,
 }
+
+fn line_id(i: usize) -> String { let l = lines()[i]; format!("{}:{}", l[0], l[2]) }
 
 fn lines() -> Vec<[&'static str; 3]> { LINES.lines().filter_map(|l| { let mut p = l.split('|'); Some([p.next()?, p.next()?, p.next()?]) }).collect() }
 
@@ -55,8 +59,8 @@ impl App {
         p
     }
     fn new() -> App {
-        App { mode: Mode::Menu, theme: 3, history: vec![], redo: vec![], selected: None, flipped: false, engine: None,
-            analyse: false, eval: String::new(), searched: String::new(), elo: 1500, side: Color::White, line: 0,
+        App { mode: Mode::Menu, saved: Saved::default(), missed: false, errors: false, confirm_clear: false, history: vec![], redo: vec![], selected: None, flipped: false, engine: None,
+            analyse: false, eval: String::new(), searched: String::new(), side: Color::White, line: 0,
             reply_at: None, message: String::new(), back: Mode::Menu, free: (vec![], vec![]), reviewer: None }
     }
     /// Show the menu without disturbing the game underneath.
@@ -72,7 +76,7 @@ impl App {
     }
     fn open(&mut self, mode: Mode) {
         if self.mode == Mode::Free { self.free = (std::mem::take(&mut self.history), std::mem::take(&mut self.redo)); }
-        self.mode = mode; self.history.clear(); self.redo.clear(); self.selected = None; self.reply_at = None;
+        self.mode = mode; self.history.clear(); self.redo.clear(); self.selected = None; self.reply_at = None; self.missed = false; self.errors = false; self.confirm_clear = false;
         self.analyse = false; self.eval.clear(); self.searched.clear(); self.message.clear(); self.engine = None;
         self.flipped = mode == Mode::Bot && self.side == Color::Black;
         if mode == Mode::Free { (self.history, self.redo) = std::mem::take(&mut self.free); }
@@ -87,7 +91,23 @@ impl App {
         let san = lines()[self.line][2].split(' ').nth(self.history.len())?;
         san.trim_end_matches(['+', '#']).parse::<San>().ok()?.to_move(&self.position()).ok()
     }
-    fn play(&mut self, m: Move) { self.history.push(m); self.redo.clear(); self.selected = None; self.message.clear(); }
+    fn play(&mut self, m: Move) {
+        self.history.push(m); self.redo.clear(); self.selected = None; self.message.clear();
+        if self.mode == Mode::Drill && self.book().is_none() && !self.errors { self.saved.clean(&line_id(self.line), now()); }
+    }
+    /// Is this move played at this point by any line of the current opening?
+    fn other_book_move(&self, m: &Move) -> bool {
+        let mut p = self.position();
+        let san = SanPlus::from_move_and_play_unchecked(&mut p, m).to_string();
+        let mut p = Chess::default();
+        let mut wanted: Vec<String> = self.history.iter().map(|m| SanPlus::from_move_and_play_unchecked(&mut p, m).to_string()).collect();
+        wanted.push(san);
+        let all = lines();
+        all.iter().filter(|l| l[0] == all[self.line][0]).any(|l| {
+            let mut book = l[2].split(' ');
+            wanted.iter().all(|m| book.next().is_some_and(|b| b.trim_end_matches(['+', '#']) == m.trim_end_matches(['+', '#'])))
+        })
+    }
     fn attempt(&mut self, from: Square, to: Square) {
         let pos = self.position();
         if self.mode == Mode::Bot && pos.turn() != self.side { return; }
@@ -97,7 +117,18 @@ impl App {
         });
         let Some(m) = found else { return };
         if matches!(self.mode, Mode::Learn | Mode::Drill) {
-            if self.book().as_ref() != Some(&m) { self.message = "Not the book move. Try again.".into(); self.selected = None; return; }
+            let opening = lines()[self.line][0];
+            if self.book().as_ref() != Some(&m) {
+                let other = self.other_book_move(&m);
+                if self.mode == Mode::Drill && !other {
+                    self.saved.wrong(opening, &line_id(self.line), now());
+                    self.missed = true; self.errors = true;
+                }
+                self.message = if other { "That is a book move from another line.".into() } else { "Not the book move. Try again.".into() };
+                self.selected = None; return;
+            }
+            if self.mode == Mode::Drill && !self.missed { self.saved.right(opening); }
+            self.missed = false;
             self.reply_at = Some(Instant::now() + Duration::from_millis(600));
         }
         self.play(m);
@@ -111,6 +142,20 @@ impl App {
             let mut book = l[2].split(' ');
             played[..n].iter().all(|m| book.next().is_some_and(|b| b.trim_end_matches(['+', '#']) == m.trim_end_matches(['+', '#'])))
         })).collect()
+    }
+    fn progress_panel(&mut self, ui: &mut egui::Ui) {
+        let (all, time) = (lines(), now());
+        let stat = self.saved.stats.get(all[self.line][0]).copied().unwrap_or_default();
+        let accuracy = if stat.ok + stat.bad == 0 { "-".into() } else { format!("{}%", 100 * stat.ok / (stat.ok + stat.bad)) };
+        let due: Vec<usize> = (0..all.len()).filter(|&i| all[i][0] == all[self.line][0] && self.saved.is_due(&line_id(i), time)).collect();
+        ui.label(format!("Accuracy {accuracy} | Streak {} | Review due {}", stat.streak, due.len()));
+        if let Some(&next) = due.iter().find(|&&i| i != self.line).or(due.first()) {
+            if ui.button("Drill a due line").clicked() { self.line = next; self.open(Mode::Drill); }
+        }
+        if ui.button(if self.confirm_clear { "Click again to clear" } else { "Clear saved progress" }).clicked() {
+            if self.confirm_clear { self.saved.cards.clear(); self.saved.stats.clear(); }
+            self.confirm_clear = !self.confirm_clear;
+        }
     }
     fn review_panel(&mut self, ui: &mut egui::Ui) {
         let Some(r) = &self.reviewer else {
@@ -143,7 +188,7 @@ impl App {
         if fen != self.searched {
             if engine.pending > 0 { engine.send("stop"); }
             engine.send(&format!("setoption name UCI_LimitStrength value {bot}"));
-            engine.send(&format!("setoption name UCI_Elo value {}", self.elo));
+            engine.send(&format!("setoption name UCI_Elo value {}", self.saved.elo));
             engine.send(&format!("position fen {fen}"));
             engine.send(if bot { "go movetime 800" } else { "go depth 18" });
             engine.pending += 1; self.searched = fen; self.eval.clear();
@@ -184,7 +229,7 @@ impl App {
             let (mut x, mut y) = (i % 8, 7 - i / 8);
             if self.flipped { x = 7 - x; y = 7 - y; }
             let rect = Rect::from_min_size(area.min + vec2(x as f32, y as f32) * cell, vec2(cell, cell));
-            let theme = THEMES[self.theme];
+            let theme = THEMES[self.saved.theme];
             ui.painter().rect_filled(rect, 0.0, rgb(if (i % 8 + i / 8) % 2 == 1 { theme.1 } else { theme.2 }));
             if self.selected == Some(square) || hint.as_ref().is_some_and(|m| m.from() == Some(square) || m.to() == square) {
                 ui.painter().rect_filled(rect, 0.0, Color32::from_rgba_unmultiplied(255, 230, 60, 130));
@@ -218,7 +263,7 @@ impl App {
         match self.mode {
             Mode::Free => { self.review_panel(ui); ui.checkbox(&mut self.analyse, "Engine on"); if self.analyse { ui.label(&self.eval); } else { self.searched.clear(); } }
             Mode::Bot => {
-                ui.add(egui::Slider::new(&mut self.elo, 1320..=3190).text("Elo"));
+                ui.add(egui::Slider::new(&mut self.saved.elo, 1320..=3190).text("Elo"));
                 if ui.button("Switch sides (new game)").clicked() { self.side = !self.side; self.open(Mode::Bot); }
             }
             Mode::Learn | Mode::Drill => {
@@ -232,6 +277,7 @@ impl App {
                     if ui.selectable_label(self.mode == Mode::Drill, "Drill").clicked() { self.open(Mode::Drill); }
                 });
                 if self.book().is_none() { ui.label("Line complete."); }
+                self.progress_panel(ui);
             }
             _ => {}
         }
@@ -263,9 +309,10 @@ impl App {
 }
 
 impl eframe::App for App {
+    fn save(&mut self, storage: &mut dyn eframe::Storage) { eframe::set_value(storage, eframe::APP_KEY, &self.saved); }
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = rgb(THEMES[self.theme].3);
+        visuals.panel_fill = rgb(THEMES[self.saved.theme].3);
         ctx.set_visuals(visuals);
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             if self.mode != Mode::Menu { self.menu(); } else if self.back != Mode::Menu { self.mode = self.back; }
@@ -289,7 +336,7 @@ impl eframe::App for App {
                 }
                 ui.add_space(12.0);
                 ui.label("Theme");
-                for (i, t) in THEMES.iter().enumerate() { ui.radio_value(&mut self.theme, i, t.0); }
+                for (i, t) in THEMES.iter().enumerate() { ui.radio_value(&mut self.saved.theme, i, t.0); }
                 if ui.button("Quit").clicked() { ctx.send_viewport_cmd(egui::ViewportCommand::Close); }
             }));
         } else {
@@ -303,13 +350,22 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions { viewport: egui::ViewportBuilder::default().with_inner_size([1100.0, 800.0]), ..Default::default() };
     eframe::run_native("Chess Opening Trainer", options, Box::new(|cc| {
         egui_extras::install_image_loaders(&cc.egui_ctx);
-        Ok(Box::new(App::new()))
+        let mut app = App::new();
+        if let Some(saved) = cc.storage.and_then(|s| eframe::get_value(s, eframe::APP_KEY)) { app.saved = saved; }
+        app.saved.theme = app.saved.theme.min(THEMES.len() - 1);
+        Ok(Box::new(app))
     }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn line_ids_are_unique() {
+        let ids: std::collections::HashSet<String> = (0..lines().len()).map(line_id).collect();
+        assert_eq!(ids.len(), lines().len());
+    }
 
     #[test]
     fn every_opening_line_is_legal() {
