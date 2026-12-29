@@ -6,6 +6,7 @@ mod engine;
 #[cfg(test)]
 mod engine_tests;
 mod net;
+mod platform;
 mod review;
 mod store;
 mod training;

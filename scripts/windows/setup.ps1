@@ -1,10 +1,10 @@
 # Builds Stockfish from C++ source, then the app, and collects both in dist\.
 # Run from the project folder:
-#   powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\windows\setup.ps1
 param([string]$Msys = "C:\msys64")
 
 $ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $PSScriptRoot
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $bash = Join-Path $Msys "usr\bin\bash.exe"
 
 function Check($what) {

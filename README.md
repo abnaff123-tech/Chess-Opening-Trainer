@@ -17,7 +17,7 @@ A native Rust desktop app (egui) that drives the C++ Stockfish 19 engine over UC
 3. Build:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
+   powershell -ExecutionPolicy Bypass -File scripts\windows\setup.ps1
    ```
 
 The first run downloads Stockfish and its network (about 100 MB) and compiles both
@@ -27,17 +27,30 @@ programs, so expect it to take a while. The result is in `dist\`. Keep
 The Windows script has not been run on Windows. If it stops, the last lines of its
 output show which step failed.
 
-## Build on Linux
+## Build on Linux (x86-64)
 
-```bash
-git clone --branch sf_19 --depth 1 https://github.com/official-stockfish/Stockfish third_party/Stockfish
-make -C third_party/Stockfish/src -j profile-build ARCH=x86-64-universal
-mkdir -p bin && cp third_party/Stockfish/src/stockfish bin/
-cargo run --release
-```
+1. Install the tools once. On Debian or Ubuntu:
 
-With GCC older than 15, install `hexdump` (package `bsdextrautils`) first. Without
-it the build succeeds but the engine has no network. Check with `bin/stockfish bench 16 1 4`.
+   ```bash
+   sudo apt install git make g++ curl bsdextrautils
+   ```
+
+   Install Rust 1.95 or newer from https://rustup.rs.
+
+2. In the project folder:
+
+   ```bash
+   ./scripts/linux/setup.sh
+   ```
+
+The result is in `dist/`. Keep `stockfish` next to the app. The Lichess token is
+kept between runs only if a Secret Service keyring (GNOME Keyring, KWallet) is running.
+
+## OS-specific code
+
+`src/platform/` holds everything that differs: `linux/linux.rs` and `windows/win.rs`.
+Cargo compiles the one that matches the target. The only exception is the
+`windows_subsystem` attribute, which Rust requires at the top of `src/main.rs`.
 
 ## Your repertoire
 
@@ -75,8 +88,11 @@ The second command needs `bin/stockfish`, and one test needs internet access.
 
 ## Saved data
 
-`%APPDATA%\ChessOpeningTrainer\data\save.json`. The Lichess token is kept in
-Windows Credential Manager.
+Windows: `%APPDATA%\ChessOpeningTrainer\data\save.json`, with the Lichess token in
+Credential Manager.
+
+Linux: `~/.local/share/chessopeningtrainer/save.json`, with the token in the
+Secret Service keyring.
 
 ## Licences
 
