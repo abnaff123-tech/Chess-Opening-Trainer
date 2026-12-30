@@ -77,6 +77,7 @@ pub struct MoveFacts {
     pub sacrifice: bool,
     pub known_position: bool,
     pub repertoire: bool,
+    /// The previous move's class from its loss alone.
     pub previous: Option<Label>,
 }
 
@@ -91,11 +92,17 @@ pub fn label(m: &MoveFacts, width: f64) -> Label {
     if m.loss <= 0.02 && m.ep_before < 0.85 && m.ep_after >= 0.45 && !m.gives_mate && m.sacrifice {
         return Brilliant;
     }
-    if matches!(m.previous, Some(Mistake | Blunder)) && m.loss >= 0.15 {
+    if matches!(m.previous, Some(Label::Mistake | Label::Blunder)) && m.loss >= 0.15 {
         return Miss;
     }
-    match m.loss {
-        l if m.is_best || l <= 0.0 => Best,
+    std_class(m.loss, m.is_best, width)
+}
+
+/// The class from the expected points lost, before the special labels.
+pub fn std_class(loss: f64, is_best: bool, width: f64) -> Label {
+    use Label::*;
+    match loss {
+        l if is_best || l <= 0.0 => Best,
         l if l <= 0.02 * width => Excellent,
         l if l <= 0.05 * width => Good,
         l if l <= 0.10 * width => Inaccuracy,
@@ -111,11 +118,11 @@ pub fn accuracy(white_win: &[f64], movers: &[bool], scores: &[f64]) -> (Option<f
     if positions == 0 {
         return (None, None);
     }
-    let window = (positions / 10).clamp(2, 8).min(positions);
+    // The window starts at the move and is cut short at the end of the game.
+    let window = (scores.len() / 10).clamp(2, 8);
     let weights: Vec<f64> = (0..scores.len())
         .map(|i| {
-            let start = (i + 1).saturating_sub(window / 2).min(positions - window);
-            let w = &white_win[start..start + window];
+            let w = &white_win[i.min(positions - 1)..(i + window).min(positions)];
             let mean = w.iter().sum::<f64>() / w.len() as f64;
             let var = w.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / w.len() as f64;
             var.sqrt().clamp(0.5, 12.0)

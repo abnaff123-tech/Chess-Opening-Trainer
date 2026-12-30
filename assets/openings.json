@@ -1,38 +1,938 @@
 [
- {"name":"Ponziani","color":"white","lines":[
-  {"group":"3...Nf6","name":"Main line","moves":"e4 e5 Nf3 Nc6 c3{Prepares d4 with a full centre.} Nf6 d4 Nxe4 d5 Ne7 Nxe5 Ng6"},
-  {"group":"3...d5","name":"Queen sortie","moves":"e4 e5 Nf3 Nc6 c3 d5 Qa4{Pins the knight and attacks d5 indirectly.} f6 Bb5 Ne7 exd5 Qxd5"}]},
- {"name":"Italian Game","color":"white","lines":[
-  {"group":"Giuoco Pianissimo","name":"Quiet build-up","moves":"e4 e5 Nf3 Nc6 Bc4{Aims at f7.} Bc5 c3 Nf6 d3 d6 O-O O-O Re1"},
-  {"group":"Two Knights","name":"Modern 4.d3","moves":"e4 e5 Nf3 Nc6 Bc4 Nf6 d3{Defends e4 and avoids early tactics.} Be7 O-O O-O Re1 d6"}]},
- {"name":"Vienna","color":"white","lines":[
-  {"group":"Vienna Gambit","name":"Main line","moves":"e4 e5 Nc3 Nf6 f4{Challenges the e5 pawn at once.} d5 fxe5 Nxe4 Nf3 Be7 d4"}]},
- {"name":"Scotch","color":"white","lines":[
-  {"group":"Classical","name":"4...Bc5","moves":"e4 e5 Nf3 Nc6 d4{Opens the centre early.} exd4 Nxd4 Bc5 Be3 Qf6 c3 Nge7 Bc4"}]},
- {"name":"Anti-Scandinavian","color":"white","lines":[
-  {"group":"2.exd5","name":"Main line","moves":"e4 d5 exd5 Qxd5 Nc3{Gains time on the queen.} Qa5 d4 Nf6 Nf3 c6 Bc4"}]},
- {"name":"London","color":"white","lines":[
-  {"group":"Main setup","name":"Against ...d5","moves":"d4 d5 Bf4{Develop the bishop before e3.} Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2"}]},
- {"name":"Queen's Gambit","color":"white","lines":[
-  {"group":"Declined","name":"Orthodox","moves":"d4 d5 c4{Offers a wing pawn to control the centre.} e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 Nbd7"},
-  {"group":"Accepted","name":"Classical","moves":"d4 d5 c4 dxc4 Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6"}]},
- {"name":"Ruy Lopez","color":"white","lines":[
-  {"group":"Closed","name":"Main line","moves":"e4 e5 Nf3 Nc6 Bb5{Pressures the defender of e5.} a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3"}]},
- {"name":"English","color":"white","lines":[
-  {"group":"1...e5","name":"Four Knights","moves":"c4{Controls d5 from the flank.} e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5 Bg2"}]},
- {"name":"Caro-Kann","color":"black","lines":[
-  {"group":"Advance","name":"3...Bf5","moves":"e4 c6{Prepares ...d5 and keeps the c8 bishop free.} d4 d5 e5 Bf5 Nf3 e6 Be2 c5"},
-  {"group":"Classical","name":"4...Bf5","moves":"e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 h4 h6 Nf3 Nd7"}]},
- {"name":"King's Indian","color":"black","lines":[
-  {"group":"Classical","name":"Main line","moves":"d4 Nf6 c4 g6 Nc3 Bg7{Let White build the centre, then strike it.} e4 d6 Nf3 O-O Be2 e5"}]},
- {"name":"Scandinavian","color":"black","lines":[
-  {"group":"3...Qa5","name":"Main line","moves":"e4 d5 exd5 Qxd5 Nc3 Qa5{Stays active and pins after d4.} d4 Nf6 Nf3 c6 Bc4 Bf5"}]},
- {"name":"Sicilian Najdorf","color":"black","lines":[
-  {"group":"6.Be3","name":"English Attack","moves":"e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6{Takes b5 away from White.} Be3 e5 Nb3 Be6"}]},
- {"name":"French","color":"black","lines":[
-  {"group":"Advance","name":"Main line","moves":"e4 e6 d4 d5 e5 c5{Attacks the base of the pawn chain.} c3 Nc6 Nf3 Qb6"}]},
- {"name":"Slav","color":"black","lines":[
-  {"group":"Main line","name":"4...dxc4","moves":"d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5{Develops before ...e6.} e3 e6"}]},
- {"name":"Nimzo-Indian","color":"black","lines":[
-  {"group":"4.e3","name":"Rubinstein","moves":"d4 Nf6 c4 e6 Nc3 Bb4{Pins the knight and fights for e4.} e3 O-O Bd3 d5 Nf3 c5"}]}
+ {
+  "name": "Caro-Kann",
+  "color": "black",
+  "lines": [
+   {
+    "group": "Advance",
+    "name": "Short Variation",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} e5{The Advance: White gains space.} Bf5{Develop the bishop outside the pawn chain before ...e6.} Nf3{Quiet development.} e6 Be2 c5{Hit the base of the chain at d4.} Be3 cxd4 Nxd4 Ne7{The knight heads to c6 without blocking the f5 bishop.}"
+   },
+   {
+    "group": "Advance",
+    "name": "Tal (4.h4)",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} e5{The Advance: White gains space.} Bf5{Develop the bishop outside the pawn chain before ...e6.} h4{Threatens g4 and h5 to trap the bishop.} h5{Stops the pawn and keeps h7 from being a trap.} Bd3 Bxd3{Trade your good bishop off safely.} Qxd3 e6 Nf3 Qa5+ Bd2 Qa6{Offer a queen trade to kill White’s attack.}"
+   },
+   {
+    "group": "Advance",
+    "name": "Bayonet (4.g4)",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} e5{The Advance: White gains space.} Bf5{Develop the bishop outside the pawn chain before ...e6.} g4{A lunge to gain time on the bishop.} Be4{Make White weaken further.} f3 Bg6 h4 h5{Break up the pawn wedge; White’s king is now loose.}"
+   },
+   {
+    "group": "Advance",
+    "name": "Botvinnik-Carls (3...c5)",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} e5{The Advance: White gains space.} c5{Attack d4 immediately, accepting a tempo loss.} dxc5 e6{Open the bishop to win the pawn back.} a3 Bxc5 Nf3 Ne7{Head for c6 or g6 to pressure e5.}"
+   },
+   {
+    "group": "Classical",
+    "name": "4...Bf5 Main Line",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} Nc3{Defends e4.} dxe4{Release the tension to free your game.} Nxe4 Bf5{Develop with tempo on the knight.} Ng3 Bg6 h4{Gains space and threatens h5.} h6{Make a retreat square on h7.} Nf3 Nd7{Stops Ne5 from annoying the bishop.} h5 Bh7 Bd3 Bxd3 Qxd3 e6 Bf4 Ngf6 O-O-O Be7{Solid. Castle and aim for ...c5.}"
+   },
+   {
+    "group": "Karpov/Smyslov",
+    "name": "4...Nd7 5.Ng5",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} Nc3{Defends e4.} dxe4{Release the tension to free your game.} Nxe4 Nd7{Prepare ...Ngf6 so you can recapture with a knight.} Ng5 Ngf6 Bd3 e6 N1f3 Bd6 Qe2 h6{Safe only now: Nxe6 tricks no longer work.} Ne4 Nxe4 Qxe4 Nf6 Qe2 Qc7"
+   },
+   {
+    "group": "Karpov/Smyslov",
+    "name": "4...Nd7 5.Bc4",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} Nc3{Defends e4.} dxe4{Release the tension to free your game.} Nxe4 Nd7 Bc4{Eyes f7.} Ngf6 Ng5 e6{Shut the diagonal to f7.} Qe2 Nb6{Hit the bishop. Do not play ...h6 yet, because Nxf7 wins.} Bb3 h6 N5f3 a5{Gain queenside space and harass the bishop.}"
+   },
+   {
+    "group": "4...Nf6",
+    "name": "Bronstein-Larsen",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} Nc3{Defends e4.} dxe4{Release the tension to free your game.} Nxe4 Nf6 Nxf6+ gxf6{Gain the g-file and central control at the cost of structure.} c3 Bf5 Nf3 e6 g3 Nd7 Bg2 Qc7{Prepare to castle long.}"
+   },
+   {
+    "group": "4...Nf6",
+    "name": "Tartakower",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} Nc3{Defends e4.} dxe4{Release the tension to free your game.} Nxe4 Nf6 Nxf6+ exf6{Easy development and a safe king, though White has the better queenside majority.} c3 Bd6 Bd3 O-O Qc2 Re8+{Bring the rook to the open file with check.} Ne2 h6"
+   },
+   {
+    "group": "Exchange",
+    "name": "4.Bd3 Rubinstein setup",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} exd5{The Exchange: the structure becomes fixed.} cxd5{Recapture toward the centre and open the c-file for Black.} Bd3{Controls f5.} Nc6 c3{Builds a solid triangle.} Nf6 Bf4 Bg4{Develop the bishop before ...e6.} Qb3 Qd7{Guards b7 and d5’s flank.} Nd2 e6 Ngf3 Bxf3 Nxf3 Bd6{Trade dark bishops; later push ...b5.}"
+   },
+   {
+    "group": "Exchange",
+    "name": "5...Qc7 system",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} exd5{The Exchange: the structure becomes fixed.} cxd5{Recapture toward the centre and open the c-file for Black.} Bd3 Nc6 c3 Qc7{Stops Bf4 and keeps ...Bg4 available.} Ne2 Bg4 f3 Bd7 Bf4 e5{Use the queen’s support to break in the centre.} dxe5 Nxe5"
+   },
+   {
+    "group": "Panov",
+    "name": "5...Nc6",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} exd5{The Exchange: the structure becomes fixed.} cxd5{Recapture toward the centre and open the c-file for Black.} c4{The Panov-Botvinnik Attack: White hits d5.} Nf6{Defend d5 with development.} Nc3 Nc6{Pressure d4.} Nf3 Bg4{Pin the defender of d4.} cxd5 Nxd5 Qb3 Bxf3 gxf3 e6 Qxb7 Nxd4{The key counterblow.} Bb5+ Nxb5 Qc6+ Ke7 Qxb5 Qd7{Offer a queen trade to reach a sound ending.}"
+   },
+   {
+    "group": "Panov",
+    "name": "5...e6",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} exd5{The Exchange: the structure becomes fixed.} cxd5{Recapture toward the centre and open the c-file for Black.} c4{The Panov-Botvinnik Attack: White hits d5.} Nf6{Defend d5 with development.} Nc3 e6{The solid choice, supporting d5.} Nf3 Be7 cxd5 Nxd5{White now has an isolated d-pawn to target.} Bd3 Nc6 O-O O-O"
+   },
+   {
+    "group": "Panov",
+    "name": "5...g6",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} exd5{The Exchange: the structure becomes fixed.} cxd5{Recapture toward the centre and open the c-file for Black.} c4{The Panov-Botvinnik Attack: White hits d5.} Nf6{Defend d5 with development.} Nc3 g6{Fianchetto to aim at d4.} Qb3 Bg7 cxd5 O-O Be2 Nbd7{Plan ...Nb6 to regain the pawn.}"
+   },
+   {
+    "group": "Two Knights",
+    "name": "3...Bg4",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} Nc3 d5 Nf3{The Two Knights: flexible development.} Bg4{Pin the knight.} h3 Bxf3 Qxf3 e6 d4 Nf6 Bd3 dxe4 Nxe4 Qxd4{Grab the pawn, but develop carefully afterwards.}"
+   },
+   {
+    "group": "Two Knights",
+    "name": "3...dxe4",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} Nc3 d5 Nf3 dxe4{Simplify the centre.} Nxe4 Nf6 Nxf6+ exf6 d4 Bd6{A Tartakower-style setup.}"
+   },
+   {
+    "group": "Two Knights",
+    "name": "3...Nf6",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} Nc3 d5 Nf3 Nf6{Invite e5 and use the e4 square.} e5 Ne4 Ne2 Qb6{Pressure b2 and d4.} d4 c5 dxc5 Qxc5 Ned4 Nc6"
+   },
+   {
+    "group": "Fantasy",
+    "name": "3...dxe4",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} f3{The Fantasy: White wants a big centre.} dxe4 fxe4 e5{Exploit the weakened a7-g1 diagonal.} Nf3 Bg4{Pin the knight that guards d4.} Bc4 Nd7 O-O Ngf6"
+   },
+   {
+    "group": "Fantasy",
+    "name": "3...e6",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d4{White builds the full pawn centre.} d5{Challenge e4 at once.} f3 e6{A sturdy, French-like answer.} Nc3 Bb4{Pin the defender of e4.} a3 Bxc3+ bxc3 dxe4 fxe4 e5{Hit the doubled-pawn centre.}"
+   },
+   {
+    "group": "Sidelines",
+    "name": "King’s Indian Attack",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} d3{A slow setup.} d5 Nd2 e5{Take the space White left you.} Ngf3 Bd6 g3 Nf6 Bg2 O-O O-O Re8"
+   },
+   {
+    "group": "Sidelines",
+    "name": "Accelerated Panov",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} c4{Hits d5 before it appears.} d5 exd5 cxd5 cxd5 Nf6{Regain the pawn with a piece, not the queen.} Nc3 Nxd5 Nf3 Nc6"
+   },
+   {
+    "group": "Sidelines",
+    "name": "Hillbilly Attack",
+    "moves": "e4{Claims the centre.} c6{The Caro-Kann: prepare ...d5 without shutting in the c8 bishop.} Bc4{An early bishop that runs into ...d5.} d5{Gain a tempo.} exd5 cxd5 Bb3 Nf6 d4 Nc6"
+   }
+  ]
+ },
+ {
+  "name": "Ponziani",
+  "color": "white",
+  "lines": [
+   {
+    "group": "3...Nf6",
+    "name": "Main line 5...Ne7",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} Nf6{Black counterattacks e4.} d4{Seize the centre.} Nxe4 d5{Kick the c6 knight.} Ne7 Nxe5{Regain the pawn.} Ng6 Nxg6 hxg6 Qe2{Pin and attack the e4 knight.} Qe7 Be3"
+   },
+   {
+    "group": "3...Nf6",
+    "name": "Fraser 5...Bc5",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} Nf6{Black counterattacks e4.} d4 Nxe4 d5 Bc5{Black sacrifices a piece for an attack on f2.} dxc6{Accept: take the knight.} Bxf2+ Ke2 Bb6 Qd5{Threatens mate on f7 and hits the knight.} Nf2 cxd7+ Bxd7 Rg1{Stay calm; your extra material counts if the king survives.}"
+   },
+   {
+    "group": "3...Nf6",
+    "name": "4...exd4 5.e5 Ne4",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} Nf6{Black counterattacks e4.} d4 exd4 e5{Gain space and hit the knight.} Ne4 Qe2{Pin pressure on the e-file.} f5 exf6{En passant opens the position.} d5 Nbd2{Challenge the advanced knight.} Qxf6 Nxe4 dxe4 Qxe4+ Be6"
+   },
+   {
+    "group": "3...d5 4.Qa4",
+    "name": "4...f6",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} d5{Black strikes at once, using the fact that c3 takes the b1 knight’s square.} Qa4{Pin the c6 knight and pressure e5.} f6{Holds e5 but weakens the king.} Bb5{Pile onto the pin.} Ne7 exd5 Qxd5 O-O{Get safe, then open the centre with d4.} Bd7 d4"
+   },
+   {
+    "group": "3...d5 4.Qa4",
+    "name": "4...Nf6",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} d5{Black strikes at once, using the fact that c3 takes the b1 knight’s square.} Qa4 Nf6{A pawn sacrifice for development.} Nxe5{Take it.} Bd6 Nxc6 bxc6 d3{Secure e4.} O-O Be2"
+   },
+   {
+    "group": "3...d5 4.Qa4",
+    "name": "4...Bd7",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} d5{Black strikes at once, using the fact that c3 takes the b1 knight’s square.} Qa4 Bd7{Breaks the pin.} exd5 Nd4 Qd1{Retreat and keep the extra pawn.} Nxf3+ Qxf3 Nf6 Bc4{Defend d5.}"
+   },
+   {
+    "group": "3...d5 4.Qa4",
+    "name": "4...dxe4",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} d5{Black strikes at once, using the fact that c3 takes the b1 knight’s square.} Qa4 dxe4 Nxe5 Qd5{Attacks the knight.} Nxc6 Qxc6 Qxc6+{Trade into an ending with the better structure.} bxc6"
+   },
+   {
+    "group": "3...d5 4.Bb5",
+    "name": "4...dxe4",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} d5{Black strikes at once, using the fact that c3 takes the b1 knight’s square.} Bb5{Pins the knight.} dxe4 Nxe5 Qd5{Hits both the bishop and knight.} Qa4{Holds them both.} Ne7 f4{Support the knight.} Bd7 Nxd7 Kxd7 O-O"
+   },
+   {
+    "group": "Countergambit",
+    "name": "3...f5",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} f5{A sharp countergambit.} d4{Meet a flank strike in the centre.} fxe4 Nxe5 Nf6 Bg5{Pin the defender of e4.} d6 Nxc6 bxc6"
+   },
+   {
+    "group": "Sidelines",
+    "name": "3...d6",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} d6{Passive but solid.} d4 Nf6 Bd3{Defends e4.} Be7 O-O O-O"
+   },
+   {
+    "group": "Sidelines",
+    "name": "3...Be7",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} Be7 d4 d6 d5{Gain space and push the knight home.} Nb8 Bd3 Nf6"
+   },
+   {
+    "group": "Sidelines",
+    "name": "3...Bc5",
+    "moves": "e4{Takes the centre.} e5 Nf3{Attacks e5.} Nc6 c3{The Ponziani: prepare d4 with a pawn able to recapture.} Bc5{Looks natural but invites d4 with tempo.} d4 exd4 cxd4{The ideal centre.} Bb4+ Bd2 Bxd2+ Nbxd2 d5{Black’s key break against your centre.}"
+   }
+  ]
+ },
+ {
+  "name": "Italian",
+  "color": "white",
+  "lines": [
+   {
+    "group": "Giuoco Pianissimo",
+    "name": "Modern main line",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 c3{Prepares d4.} Nf6 d3{Slow, safe build-up.} d6 O-O O-O Re1 a6 Bb3 Ba7 h3{Stops ...Bg4; next Nbd2-f1-g3.}"
+   },
+   {
+    "group": "Giuoco Piano",
+    "name": "Greco, Møller Attack",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 c3{Prepares d4.} Nf6 d4 exd4 cxd4 Bb4+ Nc3 Nxe4 O-O Bxc3 d5{The Møller: ignore the piece and gain space.} Bf6 Re1 Ne7 Rxe4 d6 Bg5 Bxg5 Nxg5"
+   },
+   {
+    "group": "Giuoco Piano",
+    "name": "5.d4 6.e5",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 c3{Prepares d4.} Nf6 d4 exd4 e5 d5{The key reply.} Bb5 Ne4 cxd4 Bb6"
+   },
+   {
+    "group": "Giuoco Piano",
+    "name": "4...Qe7",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 c3{Prepares d4.} Qe7{Holds e5.} d4 Bb6 O-O d6"
+   },
+   {
+    "group": "Evans Gambit",
+    "name": "Accepted 5...Ba5",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 b4{The Evans: give a pawn for time.} Bxb4 c3 Ba5 d4 exd4 O-O Nge7 cxd4 d5"
+   },
+   {
+    "group": "Evans Gambit",
+    "name": "Accepted 5...Be7",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 b4 Bxb4 c3 Be7 d4 Na5{Hit the bishop.} Be2 exd4 Qxd4"
+   },
+   {
+    "group": "Evans Gambit",
+    "name": "Declined",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 b4 Bb6{Declines and keeps things solid.} a4 a6 Nc3"
+   },
+   {
+    "group": "Two Knights",
+    "name": "4.Ng5 main line",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nf6{The Two Knights: counterattack e4.} Ng5{Double attack on f7.} d5{The only good way to block.} exd5 Na5{Sacrifice a pawn for activity.} Bb5+ c6 dxc6 bxc6 Be2 h6 Nf3 e4 Ne5 Bd6"
+   },
+   {
+    "group": "Two Knights",
+    "name": "4.d3 quiet",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nf6{The Two Knights: counterattack e4.} d3{Avoids early tactics.} Be7 O-O O-O Re1 d6 c3 Na5 Bb5"
+   },
+   {
+    "group": "Two Knights",
+    "name": "4.d4 open",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nf6{The Two Knights: counterattack e4.} d4{Open the centre.} exd4 e5 d5 Bb5 Ne4 Nxd4 Bd7 Bxc6 bxc6 O-O Bc5"
+   },
+   {
+    "group": "Two Knights",
+    "name": "Max Lange Attack",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nf6{The Two Knights: counterattack e4.} d4 exd4 O-O Bc5 e5 d5 exf6 dxc4 Re1+ Be6 Ng5 Qd5{Qxf6 would lose to Nxe6.} Nc3 Qf5"
+   },
+   {
+    "group": "Hungarian",
+    "name": "3...Be7",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Be7{Quiet and solid.} d4 d6 d5 Nb8 Bd3"
+   },
+   {
+    "group": "Traps",
+    "name": "Fried Liver Attack",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nf6{The Two Knights: counterattack e4.} Ng5{Double attack on f7.} d5 exd5 Nxd5{Risky: it allows a sacrifice.} Nxf7{The Fried Liver drags the king out.} Kxf7 Qf3+ Ke6 Nc3 Nb4 O-O"
+   },
+   {
+    "group": "Traps",
+    "name": "Traxler Counterattack",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nf6{The Two Knights: counterattack e4.} Ng5{Double attack on f7.} Bc5{Black ignores the threat to f7.} Nxf7 Bxf2+ Kxf2 Nxe4+ Kg1 Qh4 g3 Nxg3 hxg3 Qxg3+ Kf1 Rf8"
+   },
+   {
+    "group": "Traps",
+    "name": "Traxler, safer 5.Bxf7+",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nf6{The Two Knights: counterattack e4.} Ng5{Double attack on f7.} Bc5 Bxf7+{The practical choice for White.} Ke7 Bd5 Rf8 O-O"
+   },
+   {
+    "group": "Traps",
+    "name": "Møller greed trap",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 c3{Prepares d4.} Nf6 d4 exd4 cxd4 Bb4+ Nc3 Nxe4 O-O Nxc3 bxc3 Bxc3 Qb3 Bxa1{Too greedy.} Bxf7+ Kf8 Bg5 Ne7 Ne5 Bxd4 Bg6 d5 Qf3+ Bf5 Bxf5"
+   },
+   {
+    "group": "Traps",
+    "name": "Blackburne Shilling",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nd4{A trap: it invites Nxe5.} Nxe5{The mistake to avoid as White.} Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#{Smothered mate.}"
+   },
+   {
+    "group": "Traps",
+    "name": "Shilling refuted",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Nd4 Nxd4{Simply trade: White is better.} exd4 O-O"
+   },
+   {
+    "group": "Traps",
+    "name": "Légal’s Mate",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} d6 Nc3 Bg4 h3 Bh5{Losing; ...Bxf3 was needed.} Nxe5 Bxd1{Black should play ...Nxe5 instead.} Bxf7+ Ke7 Nd5#"
+   },
+   {
+    "group": "Traps",
+    "name": "Jerome Gambit (unsound)",
+    "moves": "e4 e5 Nf3 Nc6 Bc4{The Italian: aim at f7.} Bc5 Bxf7+{Objectively bad, but tricky in blitz.} Kxf7 Nxe5+ Nxe5 Qh5+ Ke6 Qf5+ Kd6 d4"
+   }
+  ]
+ },
+ {
+  "name": "King’s Indian",
+  "color": "black",
+  "lines": [
+   {
+    "group": "Classical",
+    "name": "Mar del Plata",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} Nf3 O-O Be2 e5{The thematic central break.} O-O Nc6 d5 Ne7{Clears the f-pawn.} Ne1 Nd7 Be3 f5 f3 f4{Lock the centre and storm the kingside.} Bf2 g5"
+   },
+   {
+    "group": "Classical",
+    "name": "Bayonet Attack",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} Nf3 O-O Be2 e5{The thematic central break.} O-O Nc6 d5 Ne7 b4{White races on the queenside.} Nh5 Re1 f5 Ng5 Nf6"
+   },
+   {
+    "group": "Classical",
+    "name": "Petrosian (7.d5)",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} Nf3 O-O Be2 e5{The thematic central break.} d5 a5{Secure c5 for a knight.} Bg5 h6 Bh4 Na6"
+   },
+   {
+    "group": "Classical",
+    "name": "Gligoric (7.Be3)",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} Nf3 O-O Be2 e5{The thematic central break.} Be3 Ng4{Chase the bishop.} Bg5 f6 Bh4 Nc6"
+   },
+   {
+    "group": "Classical",
+    "name": "Exchange",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} Nf3 O-O Be2 e5{The thematic central break.} dxe5 dxe5 Qxd8 Rxd8 Bg5 Re8 Nd5 Nxd5 cxd5 c6"
+   },
+   {
+    "group": "Traps",
+    "name": "Exchange e5 trap",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} Nf3 O-O Be2 e5{The thematic central break.} dxe5 dxe5 Qxd8 Rxd8 Nxe5{Looks like a free pawn.} Nxe4{Win it back using the g7 bishop.} Nxe4 Bxe5"
+   },
+   {
+    "group": "Sämisch",
+    "name": "6...c5 gambit",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} f3{The Sämisch: a very solid centre.} O-O Be3 c5{A sound pawn offer.} dxc5 dxc5 Qxd8 Rxd8 Bxc5 Nc6"
+   },
+   {
+    "group": "Sämisch",
+    "name": "6...e5",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} f3 O-O Be3 e5 d5 Nh5 Qd2 f5"
+   },
+   {
+    "group": "Four Pawns",
+    "name": "Main line",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} f4{Maximum space.} O-O Nf3 c5{Attack the big centre.} d5 e6 Be2 exd5 cxd5 Re8"
+   },
+   {
+    "group": "Averbakh",
+    "name": "6.Bg5",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} Be2 O-O Bg5{Discourages an immediate ...e5.} c5 d5 h6 Bf4 e6 dxe6 Bxe6"
+   },
+   {
+    "group": "Makogonov",
+    "name": "5.h3",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nc3 Bg7 e4 d6{Stops e5 and prepares ...e5.} h3 O-O Nf3 e5 d5 Na6{Head for c5.}"
+   },
+   {
+    "group": "Fianchetto",
+    "name": "Panno",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nf3 Bg7 g3 O-O Bg2 d6 O-O Nc6 Nc3 a6{Prepare ...b5.} d5 Na5 Nd2 c5"
+   },
+   {
+    "group": "Fianchetto",
+    "name": "6...Nbd7",
+    "moves": "d4 Nf6 c4 g6{The King’s Indian: let White build a centre, then strike it.} Nf3 Bg7 g3 O-O Bg2 d6 O-O Nbd7 Nc3 e5 e4 c6"
+   },
+   {
+    "group": "Anti-systems",
+    "name": "London setup",
+    "moves": "d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 c5{Hit d4.}"
+   },
+   {
+    "group": "Anti-systems",
+    "name": "Torre Attack",
+    "moves": "d4 Nf6 Nf3 g6 Bg5 Bg7 Nbd2 O-O c3 d6 e4 c5"
+   }
+  ]
+ },
+ {
+  "name": "Vienna",
+  "color": "white",
+  "lines": [
+   {
+    "group": "Vienna Gambit",
+    "name": "3...d5 main",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nf6 f4{The Vienna Gambit.} d5{The right reply.} fxe5 Nxe4 Nf3 Be7 d4 O-O Bd3 f5"
+   },
+   {
+    "group": "Vienna Gambit",
+    "name": "5.Qf3",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nf6 f4 d5 fxe5 Nxe4 Qf3{Hit the knight.} Nc6 Bb5 Nxc3 dxc3"
+   },
+   {
+    "group": "Vienna Gambit",
+    "name": "3...exf4 trap",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nf6 f4 exf4{A mistake in practice.} e5{The knight has no good square.} Qe7 Qe2 Ng8 Nf3 Nc6 d4"
+   },
+   {
+    "group": "2...Nc6 gambits",
+    "name": "Hamppe-Allgaier",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nc6 f4 exf4 Nf3 g5 h4 g4 Ng5 h6 Nxf7{A speculative sacrifice.} Kxf7"
+   },
+   {
+    "group": "2...Nc6 gambits",
+    "name": "Steinitz Gambit",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nc6 f4 exf4 d4 Qh4+ Ke2{The king walks, but White owns the centre.} d5 exd5 Bg4+ Nf3 O-O-O"
+   },
+   {
+    "group": "3.Bc4",
+    "name": "4.d3 Na5",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nf6 Bc4 Nc6 d3 Na5{Trade off the bishop.}"
+   },
+   {
+    "group": "3.Bc4",
+    "name": "Frankenstein-Dracula",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nf6 Bc4 Nxe4 Qh5{Threatens mate on f7.} Nd6 Bb3 Nc6 Nb5 g6 Qf3 f5 Qd5 Qe7 Nxc7+ Kd8 Nxa8 b6"
+   },
+   {
+    "group": "Traps",
+    "name": "4.Nxe4 fork trick",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nf6 Bc4 Nxe4 Nxe4 d5{Fork: Black regains the piece.} Bd3 dxe4 Bxe4"
+   },
+   {
+    "group": "Traps",
+    "name": "Early Qg4",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nc6 Bc4 Bc5 Qg4{Eyes g7.} Qf6{Looks natural, but White has a shot.} Nd5 Qxf2+ Kd1 Kf8 Nh3 Qd4 d3"
+   },
+   {
+    "group": "3.g3",
+    "name": "Mieses 3...d5",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nf6 g3 d5 exd5 Nxd5 Bg2 Nxc3 bxc3"
+   },
+   {
+    "group": "3.g3",
+    "name": "2...Nc6 fianchetto",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Nc6 g3 g6 Bg2 Bg7 d3 d6"
+   },
+   {
+    "group": "Sidelines",
+    "name": "2...Bc5",
+    "moves": "e4 e5 Nc3{The Vienna: keeps f4 available.} Bc5 Nf3 d6 d4 exd4 Nxd4 Nf6"
+   }
+  ]
+ },
+ {
+  "name": "Scotch",
+  "color": "white",
+  "lines": [
+   {
+    "group": "4...Nf6",
+    "name": "Mieses 6.e5",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Nxd4 Nf6 Nxc6 bxc6 e5 Qe7 Qe2 Nd5 c4 Ba6{Pin the c4 pawn.} b3 O-O-O"
+   },
+   {
+    "group": "4...Nf6",
+    "name": "5.Nc3",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 bxc6 Bd3 d5 exd5 cxd5 O-O O-O Bg5"
+   },
+   {
+    "group": "4...Bc5",
+    "name": "5.Be3",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Nxd4 Bc5 Be3 Qf6{Pile up on d4.} c3 Nge7 Bc4 Ne5 Be2 Qg6 O-O d6"
+   },
+   {
+    "group": "4...Bc5",
+    "name": "5.Nxc6",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Nxd4 Bc5 Nxc6 Qf6{In-between move threatening mate on f2.} Qd2 dxc6 Nc3 Be6"
+   },
+   {
+    "group": "4...Bc5",
+    "name": "5.Nb3",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Nxd4 Bc5 Nb3 Bb6 a4 a6 Nc3"
+   },
+   {
+    "group": "4...Qh4",
+    "name": "Steinitz",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Nxd4 Qh4{Greedy but dangerous.} Nc3 Bb4 Be2 Qxe4 Nb5 Bxc3+ bxc3 Kd8 O-O"
+   },
+   {
+    "group": "Gambits",
+    "name": "Scotch Gambit 4...Nf6",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Bc4{The Scotch Gambit.} Nf6 e5 d5 Bb5 Ne4 Nxd4 Bc5"
+   },
+   {
+    "group": "Gambits",
+    "name": "Göring Gambit",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 c3 dxc3 Nxc3 Bb4 Bc4 d6 O-O Bxc3 bxc3"
+   },
+   {
+    "group": "Gambits",
+    "name": "Double Göring",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 c3 dxc3 Bc4 cxb2 Bxb2{Two pawns for fast development.} d6 O-O"
+   },
+   {
+    "group": "Traps",
+    "name": "Bxf7+ trick",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Bc4 Bc5 c3 dxc3{Allows a tactic.} Bxf7+ Kxf7 Qd5+{Forks king and bishop.} Kf8 Qxc5+"
+   },
+   {
+    "group": "Traps",
+    "name": "4...Nxd4 mistake",
+    "moves": "e4 e5 Nf3 Nc6 d4{The Scotch: open the centre at once.} exd4 Nxd4 Nxd4{This only centralises the White queen.} Qxd4 d6 Nc3"
+   },
+   {
+    "group": "Sidelines",
+    "name": "3...d6",
+    "moves": "e4 e5 Nf3 Nc6 d4 d6 d5 Nce7"
+   }
+  ]
+ },
+ {
+  "name": "Scandinavian",
+  "color": "black",
+  "lines": [
+   {
+    "group": "3...Qa5",
+    "name": "Main line 6.Bc4",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qa5 d4 Nf6 Nf3 c6{An escape route for the queen.} Bc4 Bf5 Bd2 e6 Qe2 Bb4 O-O-O Nbd7"
+   },
+   {
+    "group": "3...Qa5",
+    "name": "5...Bf5 6.Ne5",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qa5 d4 Nf6 Nf3 Bf5 Ne5 c6 g4 Be6"
+   },
+   {
+    "group": "3...Qd6",
+    "name": "5...a6",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qd6 d4 Nf6 Nf3 a6 g3 Bg4 Bg2 Nc6"
+   },
+   {
+    "group": "3...Qd6",
+    "name": "5...c6 6.Ne5",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qd6 d4 Nf6 Nf3 c6 Ne5 Nbd7"
+   },
+   {
+    "group": "3...Qd8",
+    "name": "5.Nf3 Bg4",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qd8 d4 Nf6 Nf3 Bg4 h3 Bxf3 Qxf3 c6"
+   },
+   {
+    "group": "2...Nf6",
+    "name": "Modern 3...Nxd5 4.Nf3 g6",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Nf6{Regain the pawn with the knight.} d4 Nxd5 Nf3 g6 Be2 Bg7"
+   },
+   {
+    "group": "2...Nf6",
+    "name": "3...Nxd5 4.c4 Nb6",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Nf6 d4 Nxd5 c4 Nb6 Nc3"
+   },
+   {
+    "group": "2...Nf6",
+    "name": "Portuguese",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Nf6 d4 Bg4{Activity over the pawn.} f3 Bf5 c4 e6 dxe6 Nc6"
+   },
+   {
+    "group": "2...Nf6",
+    "name": "Icelandic Gambit",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Nf6 c4 e6{Gambit for rapid development.} dxe6 Bxe6 Nf3 Qe7"
+   },
+   {
+    "group": "2...Nf6",
+    "name": "3.Bb5+",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Nf6 Bb5+ Bd7 Be2 Nxd5"
+   },
+   {
+    "group": "Traps",
+    "name": "4.b4 gambit",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qa5 b4{Know this surprise: take it.} Qxb4 Rb1 Qd6"
+   },
+   {
+    "group": "Traps",
+    "name": "Portuguese e2 trade",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Nf6 d4 Bg4 Be2 Bxe2 Qxe2 Qxd5"
+   }
+  ]
+ },
+ {
+  "name": "Anti-Scandinavian",
+  "color": "white",
+  "lines": [
+   {
+    "group": "1. vs 3...Qa5",
+    "name": "Bc4, Bd2 and Nd5",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qa5 d4 Nf6 Nf3 c6 Bc4 Bf5 Bd2{Sets up discovered threats on the queen.} e6 Nd5{Wins the bishop pair.} Qd8 Nxf6+ Qxf6 Qe2"
+   },
+   {
+    "group": "2. vs 3...Qd6",
+    "name": "Ne5 and Nc4",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qd6 d4 Nf6 Nf3 c6 Ne5{A strong central outpost.} Nbd7 Nc4 Qc7 Qf3"
+   },
+   {
+    "group": "3. vs 2...Nf6",
+    "name": "3.d4 and c4",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Nf6 d4{Simple development; no need to hold d5.} Nxd5 Nf3 g6 Be2 Bg7 O-O O-O c4{Kick the knight and take space.} Nb6 Nc3"
+   },
+   {
+    "group": "4. vs 3...Qd8",
+    "name": "Classical set-up",
+    "moves": "e4 d5{The Scandinavian: challenge e4 immediately.} exd5 Qxd5 Nc3{Gain time on the queen.} Qd8 d4 Nf6 Bc4 Bf5 Nf3 e6 O-O c6 Re1"
+   }
+  ]
+ },
+ {
+  "name": "London",
+  "color": "white",
+  "lines": [
+   {
+    "group": "London",
+    "name": "vs ...Nf6 and ...e6",
+    "moves": "d4{The London starts with a flexible pawn centre.} d5 Bf4{The London bishop comes out before ...e6.} Nf6 e3 e6 Nf3 c5 c3 Nc6 Nbd2 Bd6 Bg3 O-O Bd3{Aim at the kingside.}"
+   },
+   {
+    "group": "London",
+    "name": "vs ...c5",
+    "moves": "d4{The London starts with a flexible pawn centre.} d5 Bf4{The London bishop comes out before ...e6.} c5 e3 Nc6 c3 Nf6 Nd2 Bf5 Ngf3 e6 Be2 Be7 O-O O-O"
+   },
+   {
+    "group": "London",
+    "name": "vs ...Bf5",
+    "moves": "d4{The London starts with a flexible pawn centre.} d5 Bf4{The London bishop comes out before ...e6.} Nf6 e3 Bf5 Nf3 e6 Nh4 Be4 f3 Bg6 Nxg6 hxg6 Nc3 c6 Bd3 Bd6 Bxd6 Qxd6"
+   },
+   {
+    "group": "London",
+    "name": "vs King’s Indian setup",
+    "moves": "d4 Nf6 Bf4 g6 e3 Bg7 h3 O-O Nf3 d6 c3 Nbd7 Nbd2 e5 Bh2"
+   },
+   {
+    "group": "London",
+    "name": "2.Nc3 vs ...c6",
+    "moves": "d4 d5 Nc3 Nf6 Bf4 c6 Nf3 Bf5 e3 e6 Bd3 Bxd3 Qxd3 Nbd7"
+   }
+  ]
+ },
+ {
+  "name": "Queen’s Gambit",
+  "color": "white",
+  "lines": [
+   {
+    "group": "Declined",
+    "name": "Orthodox QGD",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 b6 Bxf6 Bxf6 cxd5 exd5 Rc1"
+   },
+   {
+    "group": "Declined",
+    "name": "Exchange QGD",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} e6 Nc3 Nf6 cxd5 exd5 Bg5 Be7 e3 O-O Bd3 Nbd7 Qc2 Re8 Nge2{The minority attack follows.}"
+   },
+   {
+    "group": "Declined",
+    "name": "Tarrasch",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} e6 Nc3 c5 cxd5 exd5 Nf3 Nc6 g3 Nf6 Bg2 Be7 O-O O-O Bg5 cxd4 Nxd4 h6 Be3 Re8"
+   },
+   {
+    "group": "Accepted",
+    "name": "3.Nf3 main line",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} dxc4{Take the pawn.} Nf3 Nf6 e3 e6 Bxc4 c5 O-O a6 Qe2 b5 Bb3 Bb7 Rd1 Nbd7 Nc3 Qb6"
+   },
+   {
+    "group": "Slav and Albin",
+    "name": "Slav 4.Nc3",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} c6 Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4 Bb4 O-O Nbd7 Qe2 Bg6 e4 O-O"
+   },
+   {
+    "group": "Slav and Albin",
+    "name": "Semi-Slav Meran",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} c6 Nf3 Nf6 Nc3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bd3 a6 e4 c5 e5 cxd4 Nxb5 axb5 exf6 gxf6 O-O Bb7"
+   },
+   {
+    "group": "Slav and Albin",
+    "name": "Albin Counter-Gambit",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} e5 dxe5 d4 Nf3 Nc6 g3 Be6 Nbd2 Qd7 Bg2 O-O-O"
+   },
+   {
+    "group": "Traps",
+    "name": "Elephant Trap",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5{A mistake.} Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8{Black wins a piece.}"
+   },
+   {
+    "group": "Traps",
+    "name": "Lasker Trap (Albin)",
+    "moves": "d4 d5 c4{The Queen’s Gambit: attack d5 from the flank.} e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4{A mistake.} exf2+ Ke2 fxg1=N+ Rxg1{Underpromotion wins material.}"
+   }
+  ]
+ },
+ {
+  "name": "Ruy Lopez",
+  "color": "white",
+  "lines": [
+   {
+    "group": "Closed",
+    "name": "Chigorin main line",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Na5 Bc2 c5 d4 Qc7"
+   },
+   {
+    "group": "Closed",
+    "name": "Marshall Attack",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O c3 d5{The Marshall gambit.} exd5 Nxd5 Nxe5 Nxe5 Rxe5 c6 d4 Bd6 Re1 Qh4 g3 Qh3 Be3 Bg4 Qd3 Rae8"
+   },
+   {
+    "group": "Closed",
+    "name": "Archangel Moller",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} a6 Ba4 Nf6 O-O b5 Bb3 Bc5 c3 d6 d4 Bb6 a4 Rb8 axb5 axb5"
+   },
+   {
+    "group": "Open",
+    "name": "Open Spanish",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} a6 Ba4 Nf6 O-O Nxe4 d4 b5 Bb3 d5 dxe5 Be6 c3 Be7 Nbd2 O-O Bc2"
+   },
+   {
+    "group": "Berlin",
+    "name": "Berlin endgame",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} Nf6 O-O Nxe4 d4 Nd6 Bxc6 dxc6 dxe5 Nf5 Qxd8+ Kxd8 Nc3 Ke8 h3 h5"
+   },
+   {
+    "group": "Exchange",
+    "name": "Exchange Variation",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} a6 Bxc6 dxc6 O-O f6 d4 exd4 Nxd4 c5 Nb3 Qxd1 Rxd1 Bg4 f3 Bd7 Nc3 O-O-O"
+   },
+   {
+    "group": "Sidelines",
+    "name": "Schliemann",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} f5 Nc3 fxe4 Nxe4 d5 Nxe5 dxe4 Nxc6 Qg5 Qe2 Nf6"
+   },
+   {
+    "group": "Sidelines",
+    "name": "Classical 3...Bc5",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} Bc5 c3 Nf6 O-O O-O d4 Bb6 d5 Ne7"
+   },
+   {
+    "group": "Traps",
+    "name": "Noah’s Ark Trap",
+    "moves": "e4 e5 Nf3 Nc6 Bb5{The Ruy Lopez pressures the defender of e5.} a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+ Bd7 Qd5 c4{The bishop on b3 is trapped.}"
+   }
+  ]
+ },
+ {
+  "name": "English",
+  "color": "white",
+  "lines": [
+   {
+    "group": "Symmetrical",
+    "name": "Botvinnik System",
+    "moves": "c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 e4 d6 Nge2 e5 O-O Nge7 d3 O-O"
+   },
+   {
+    "group": "Symmetrical",
+    "name": "Fianchetto main line",
+    "moves": "c4 c5 Nc3 Nc6 g3 g6 Bg2 Bg7 Nf3 e6 O-O Nge7 d3 O-O"
+   },
+   {
+    "group": "Symmetrical",
+    "name": "Hedgehog",
+    "moves": "c4 c5 Nf3 Nf6 Nc3 e6 g3 b6 Bg2 Bb7 O-O Be7 d4 cxd4 Qxd4 d6 Rd1 a6"
+   },
+   {
+    "group": "Reversed Sicilian",
+    "name": "Main line 1...e5",
+    "moves": "c4{The English: control d5 from the side.} e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5 Bg2 Nb6 O-O Be7 d3 O-O"
+   },
+   {
+    "group": "Reversed Sicilian",
+    "name": "Four Knights",
+    "moves": "c4{The English: control d5 from the side.} e5 Nc3 Nf6 Nf3 Nc6 e3 Bb4 Qc2 O-O Nd5 Nxd5 cxd5 Nd4 Nxd4 exd4"
+   },
+   {
+    "group": "Other defences",
+    "name": "vs 1...Nf6 and ...d5",
+    "moves": "c4{The English: control d5 from the side.} Nf6 Nc3 e6 e4 d5 e5 d4 exf6 dxc3 bxc3 Qxf6 Nf3"
+   },
+   {
+    "group": "Other defences",
+    "name": "vs 1...e6",
+    "moves": "c4{The English: control d5 from the side.} e6 Nc3 d5 d4 Nf6 Nf3 Be7 Bg5 O-O e3 h6 Bh4 b6"
+   },
+   {
+    "group": "Other defences",
+    "name": "vs 1...c6",
+    "moves": "c4{The English: control d5 from the side.} c6 Nf3 d5 e3 Nf6 Nc3 e6 d4 Nbd7 Bd3 dxc4 Bxc4 b5 Bd3 Bb7 O-O a6"
+   }
+  ]
+ },
+ {
+  "name": "Sicilian Najdorf",
+  "color": "black",
+  "lines": [
+   {
+    "group": "Open Sicilian",
+    "name": "English Attack",
+    "moves": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6{The Najdorf: stop Nb5 and prepare ...b5 or ...e5.} Be3 e5 Nb3 Be6 f3 Be7 Qd2 O-O O-O-O Nbd7 g4 b5 g5 b4 Ne2 Ne8"
+   },
+   {
+    "group": "Open Sicilian",
+    "name": "6.Bg5 main line",
+    "moves": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6{The Najdorf: stop Nb5 and prepare ...b5 or ...e5.} Bg5 e6 f4 Be7 Qf3 Qc7 O-O-O Nbd7 g4 b5 Bxf6 Nxf6 g5 Nd7"
+   },
+   {
+    "group": "Open Sicilian",
+    "name": "Poisoned Pawn",
+    "moves": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6{The Najdorf: stop Nb5 and prepare ...b5 or ...e5.} Bg5 e6 f4 Qb6 Qd2 Qxb2 Rb1 Qa3 f5 Nc6 fxe6 fxe6 Nxc6 bxc6 e5 dxe5 Ne4 Qxa2 Be2"
+   },
+   {
+    "group": "Open Sicilian",
+    "name": "6.Be2 Opocensky",
+    "moves": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6{The Najdorf: stop Nb5 and prepare ...b5 or ...e5.} Be2 e5 Nb3 Be7 O-O O-O Be3 Be6 Qd2 Nbd7 a4 Rc8"
+   },
+   {
+    "group": "Open Sicilian",
+    "name": "6.Bc4 Fischer-Sozin",
+    "moves": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6{The Najdorf: stop Nb5 and prepare ...b5 or ...e5.} Bc4 e6 Bb3 b5 O-O Be7 Qf3 Qb6 Be3 Qb7 Qg3 Nc6 Nxc6 Qxc6"
+   },
+   {
+    "group": "Open Sicilian",
+    "name": "6.f4 Amsterdam",
+    "moves": "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6{The Najdorf: stop Nb5 and prepare ...b5 or ...e5.} f4 e5 Nf3 Nbd7 a4 Be7 Bd3 O-O O-O Qc7 Qe1 Rb8"
+   }
+  ]
+ },
+ {
+  "name": "French",
+  "color": "black",
+  "lines": [
+   {
+    "group": "Advance",
+    "name": "Main line 3.e5",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} e5 c5 c3 Nc6 Nf3 Qb6 a3 c4 Nbd2 Na5 Be2 Bd7 O-O Ne7"
+   },
+   {
+    "group": "Advance",
+    "name": "Milner-Barry Gambit",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} e5 c5 c3 Nc6 Nf3 Qb6 Bd3 cxd4 cxd4 Bd7 O-O Nxd4 Nxd4 Qxd4 Nc3 Qxe5 Re1 Qd6"
+   },
+   {
+    "group": "Tarrasch",
+    "name": "3.Nd2 Nf6",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} Nd2 Nf6 e5 Nfd7 Bd3 c5 c3 Nc6 Ne2 cxd4 cxd4 f6 exf6 Nxf6 Nf3 Bd6 O-O O-O"
+   },
+   {
+    "group": "Tarrasch",
+    "name": "3.Nd2 c5 open",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} Nd2 c5 exd5 Qxd5 Ngf3 cxd4 Bc4 Qd6 O-O Nf6 Nb3 Nc6 Nbxd4 Nxd4 Nxd4 a6"
+   },
+   {
+    "group": "Classical",
+    "name": "McCutcheon-style 3.Nc3 Nf6",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} Nc3 Nf6 Bg5 Be7 e5 Nfd7 Bxe7 Qxe7 f4 O-O Nf3 c5 Qd2 Nc6"
+   },
+   {
+    "group": "Classical",
+    "name": "Rubinstein 3...dxe4",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} Nc3 dxe4 Nxe4 Nd7 Nf3 Ngf6 Nxf6+ Nxf6 Bd3 c5 dxc5 Bxc5 O-O O-O"
+   },
+   {
+    "group": "Winawer",
+    "name": "7.Nf3 main line",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3 Ne7 Nf3 Nbc6 a4 Bd7 Bd3 Qa5 Bd2 c4 Be2 f6"
+   },
+   {
+    "group": "Winawer",
+    "name": "7.Qg4 Poisoned Pawn",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} Nc3 Bb4 e5 c5 a3 Bxc3+ bxc3 Ne7 Qg4 Qc7 Qxg7 Rg8 Qxh7 cxd4 Ne2 Nbc6 f4 Bd7 Qd3 dxc3"
+   },
+   {
+    "group": "Exchange",
+    "name": "Exchange Variation",
+    "moves": "e4 e6 d4 d5{The French: a solid centre, with the c8 bishop as the problem piece.} exd5 exd5 Nf3 Bd6 Bd3 Nf6 O-O O-O Bg5 Bg4 Nbd2 Nbd7 c3 c6"
+   }
+  ]
+ },
+ {
+  "name": "Slav",
+  "color": "black",
+  "lines": [
+   {
+    "group": "Main Slav",
+    "name": "4...dxc4 5.a4",
+    "moves": "d4 d5 c4 c6{The Slav: support d5 without blocking the bishop.} Nf3 Nf6 Nc3 dxc4 a4 Bf5 e3 e6 Bxc4 Bb4 O-O Nbd7 Qe2 Bg6 e4 O-O"
+   },
+   {
+    "group": "Main Slav",
+    "name": "4.e3 Bf5 setup",
+    "moves": "d4 d5 c4 c6 Nf3 Nf6 e3 Bf5 Nc3 e6 Nh4 Bg6 Nxg6 hxg6 Bd3 Bd6"
+   },
+   {
+    "group": "Semi-Slav",
+    "name": "Meran",
+    "moves": "d4 d5 c4 c6{The Slav: support d5 without blocking the bishop.} Nf3 Nf6 Nc3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bd3 a6 e4 c5 e5 cxd4 Nxb5 axb5 exf6 gxf6 O-O Bb7"
+   },
+   {
+    "group": "Semi-Slav",
+    "name": "Botvinnik",
+    "moves": "d4 d5 c4 c6{The Slav: support d5 without blocking the bishop.} Nf3 Nf6 Nc3 e6 Bg5 dxc4 e4 b5 e5 h6 Bh4 g5 Nxg5 hxg5 Bxg5 Nbd7"
+   },
+   {
+    "group": "Semi-Slav",
+    "name": "Moscow",
+    "moves": "d4 d5 c4 c6{The Slav: support d5 without blocking the bishop.} Nf3 Nf6 Nc3 e6 Bg5 h6 Bh4 dxc4 e4 g5 Bg3 b5 Be2 Bb7 O-O Nbd7 Qc2 Bg7"
+   },
+   {
+    "group": "Exchange",
+    "name": "Exchange Slav",
+    "moves": "d4 d5 c4 c6 cxd5 cxd5 Nc3 Nf6 Bf4 Nc6 e3 Bf5 Qb3 Qd7 Nb5 Rc8"
+   },
+   {
+    "group": "Chebanenko",
+    "name": "4...a6",
+    "moves": "d4 d5 c4 c6{The Slav: support d5 without blocking the bishop.} Nf3 Nf6 Nc3 a6 e3 b5 b3 Bg4 Be2 e6 h3 Bh5"
+   }
+  ]
+ },
+ {
+  "name": "Nimzo-Indian",
+  "color": "black",
+  "lines": [
+   {
+    "group": "Rubinstein 4.e3",
+    "name": "Main line",
+    "moves": "d4 Nf6 c4 e6 Nc3 Bb4{The Nimzo-Indian: pin the knight and fight for e4.} e3 O-O Bd3 d5 Nf3 c5 O-O Nc6 a3 Bxc3 bxc3 dxc4 Bxc4 Qc7"
+   },
+   {
+    "group": "Rubinstein 4.e3",
+    "name": "Hübner",
+    "moves": "d4 Nf6 c4 e6 Nc3 Bb4{The Nimzo-Indian: pin the knight and fight for e4.} e3 c5 Bd3 Nc6 Nf3 Bxc3+ bxc3 d6 e4 e5 d5 Ne7 Nh4 h6 f4 Ng6"
+   },
+   {
+    "group": "Classical 4.Qc2",
+    "name": "Main line",
+    "moves": "d4 Nf6 c4 e6 Nc3 Bb4{The Nimzo-Indian: pin the knight and fight for e4.} Qc2 O-O a3 Bxc3+ Qxc3 b6 Bg5 Bb7 e3 d6 f3 Nbd7"
+   },
+   {
+    "group": "Sämisch 4.a3",
+    "name": "Main line",
+    "moves": "d4 Nf6 c4 e6 Nc3 Bb4{The Nimzo-Indian: pin the knight and fight for e4.} a3 Bxc3+ bxc3 c5 e3 Nc6 Bd3 O-O Ne2 b6 e4 Ne8 O-O Ba6"
+   },
+   {
+    "group": "Leningrad 4.Bg5",
+    "name": "Main line",
+    "moves": "d4 Nf6 c4 e6 Nc3 Bb4{The Nimzo-Indian: pin the knight and fight for e4.} Bg5 h6 Bh4 c5 d5 d6 e3 exd5 cxd5 g5 Bg3 Nh5"
+   },
+   {
+    "group": "Kasparov 4.Nf3",
+    "name": "Main line",
+    "moves": "d4 Nf6 c4 e6 Nc3 Bb4{The Nimzo-Indian: pin the knight and fight for e4.} Nf3 c5 g3 cxd4 Nxd4 O-O Bg2 d5 cxd5 Nxd5 Bd2 Nc6"
+   }
+  ]
+ }
 ]

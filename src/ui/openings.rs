@@ -68,9 +68,19 @@ fn learn(app: &mut App, ui: &mut Ui, opening: usize, line: usize) {
         app.drill(opening, line);
         return;
     }
-    // Coach: the built-in note for the move just played.
-    if let Some(note) = app.game.cursor.checked_sub(1).and_then(|i| l.notes.get(i)?.as_ref()) {
-        ui.group(|ui| ui.label(note));
+    // Coach: the built-in notes for the moves played so far.
+    let mut node = 0;
+    let mut notes = Vec::new();
+    for i in 0..app.game.cursor {
+        let san = crate::chess::plain_san(app.game.pos_at(i), app.game.plies[i].mv);
+        let Some(&next) = o.tree.nodes[node].children.iter().find(|&&c| o.tree.nodes[c].san == san) else {
+            break;
+        };
+        node = next;
+        if let Some(note) = &o.tree.nodes[node].note {
+            let dots = if i % 2 == 0 { "." } else { "..." };
+            notes.push(format!("{}{dots} {}: {note}", i / 2 + 1, app.game.plies[i].san));
+        }
     }
     if !app.openings.message.is_empty() {
         ui.weak(&app.openings.message);
@@ -124,6 +134,16 @@ fn learn(app: &mut App, ui: &mut Ui, opening: usize, line: usize) {
     }
     if let Some(m) = branch.and_then(|san| crate::chess::san_move(app.game.pos(), &san)) {
         app.learn_move(m);
+    }
+    if !notes.is_empty() {
+        ui.group(|ui| {
+            egui::ScrollArea::vertical().id_salt("coach").max_height(180.0).stick_to_bottom(true).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                for note in &notes {
+                    ui.label(note);
+                }
+            });
+        });
     }
     engine_box(app, ui);
 }

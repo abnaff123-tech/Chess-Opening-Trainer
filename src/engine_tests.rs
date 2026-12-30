@@ -21,7 +21,16 @@ use crate::{
 
 fn input(pgn: &[u8]) -> GameInput {
     let game = first_game(pgn).unwrap().game;
-    GameInput { game, white: "w".into(), black: "b".into(), white_elo: 1500, black_elo: 1500 }
+    GameInput {
+        game,
+        white: "w".into(),
+        black: "b".into(),
+        white_elo: 1500,
+        black_elo: 1500,
+        date: String::new(),
+        result: String::new(),
+        chesscom_accuracy: None,
+    }
 }
 
 #[test]

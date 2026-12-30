@@ -39,20 +39,14 @@ cargo run --release
 With GCC older than 15, install `hexdump` (package `bsdextrautils`) first. Without
 it the build succeeds but the engine has no network. Check with `bin/stockfish bench 16 1 4`.
 
-## Your repertoire
+## Data taken from the original app
 
-`assets/openings.json` holds **20 sample lines** across the 16 openings, not the
-original 168. Replace it with your own `DATA` export and rebuild:
-
-```json
-[{ "name": "Caro-Kann", "color": "black", "lines": [
-  { "group": "Advance", "name": "My line",
-    "moves": "e4{Claims the centre.} c6 d4 d5 e5 Bf5" } ] }]
-```
-
-Run `cargo test` afterwards: it reports illegal moves by opening and line.
-If you change the number of openings, update the count in that test
-(`src/training/mod.rs`).
+- `assets/openings.json`: the 16 openings and 168 lines, with their notes. To change
+  lines, edit this file, rebuild, and run `cargo test`, which reports illegal moves.
+  If you change the number of openings or lines, update the counts in that test
+  (`src/training/mod.rs`).
+- `assets/book.json`: the original opening book.
+- `assets/pieces` and `assets/themes`: the original pieces, icons, font and wallpaper.
 
 ## Tests
 
@@ -63,15 +57,16 @@ cargo test --release -- --ignored --test-threads=1
 
 The second command needs `bin/stockfish`, and one test needs internet access.
 
-## Differences from the design document
+## Differences from the original app
 
-- Sample repertoire (see above).
-- The opening book is built at start-up from the lichess-org/chess-openings list
-  (`assets/book.tsv`, CC0), not from `window.BOOK`, so some Book labels may differ.
-- Themes change colours only: no custom fonts, wallpapers or animations.
+- The five themes use the original colours and artwork. CSS effects and animations
+  are redrawn in egui, so they are close but not identical.
+- Falling petals, footballs and snow are hidden on the low-performance profile.
 - Learn mode shows the current line and its branches, not a full tree diagram.
+- The AI coach explanations are not included.
+- The review maths was compared with the original JavaScript on 78,995 generated
+  moves: one label differed (Best / Excellent, a rounding edge case).
 - `anyhow` is not used. TLS uses `ring`, which avoids needing CMake and NASM.
-- The review math has not been compared with `review_math.js`, which was not supplied.
 
 ## Saved data
 
@@ -83,3 +78,5 @@ Windows Credential Manager.
 The app is GPL-3.0-or-later (`LICENSE`). Stockfish is GPLv3: if you share the
 program, include this licence and offer the matching Stockfish source.
 The Cburnett pieces (`assets/pieces`) are GPLv2+.
+The Bleach wallpaper and title font came from your original app. Check that you
+have the right to use them before sharing the program.

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use shakmaty::{Chess, Color, Move, Position};
 
-use crate::chess::{key_of, plain_san, san_move};
+use crate::chess::{plain_san, san_move};
 
 const DATA: &str = include_str!("../../assets/openings.json");
 
@@ -39,7 +39,6 @@ pub struct Line {
     pub group: String,
     pub name: String,
     pub moves: Vec<Move>,
-    pub notes: Vec<Option<String>>,
 }
 
 pub struct Opening {
@@ -96,7 +95,7 @@ pub fn parse(data: &str) -> Result<Vec<Opening>, String> {
             for (id, l) in o.lines.into_iter().enumerate() {
                 let fail = |m: &str| format!("{} / {}: {m}", o.name, l.name);
                 let mut pos = Chess::default();
-                let (mut moves, mut notes, mut node) = (vec![], vec![], 0);
+                let (mut moves, mut node) = (vec![], 0);
                 tree.nodes[0].line_ids.push(id);
                 for (san, note) in tokens(&l.moves).map_err(|e| fail(&e))? {
                     let m = san_move(&pos, &san).ok_or_else(|| fail(&format!("illegal move {san}")))?;
@@ -117,9 +116,8 @@ pub fn parse(data: &str) -> Result<Vec<Opening>, String> {
                         tree.nodes[node].note = note.clone();
                     }
                     moves.push(m);
-                    notes.push(note);
                 }
-                lines.push(Line { group: l.group.clone(), name: l.name.clone(), moves, notes });
+                lines.push(Line { group: l.group.clone(), name: l.name.clone(), moves });
             }
             Ok(Opening { name: o.name, color, lines, tree })
         })
@@ -130,14 +128,17 @@ pub fn load() -> Vec<Opening> {
     parse(DATA).expect("assets/openings.json is checked by tests")
 }
 
-/// Keys of (position before, plain SAN) for every repertoire move.
-pub fn repertoire_moves(openings: &[Opening]) -> std::collections::HashSet<(u64, String)> {
+/// Every start of every repertoire line, as space-separated SAN.
+pub fn repertoire_prefixes(openings: &[Opening]) -> std::collections::HashSet<String> {
     let mut set = std::collections::HashSet::new();
     for o in openings {
         for line in &o.lines {
             let mut pos = Chess::default();
+            let mut prefix = String::new();
             for &m in &line.moves {
-                set.insert((key_of(&pos), plain_san(&pos, m)));
+                prefix.push_str(&plain_san(&pos, m));
+                prefix.push(' ');
+                set.insert(prefix.clone());
                 pos.play_unchecked(m);
             }
         }
@@ -165,22 +166,14 @@ impl OpeningProgress {
         self.queue.insert(key.to_string(), Card { step: 0, due: now });
     }
 
-    /// A clean run pushes a queued line out. It leaves the queue after 30 days.
-    /// Runs made before the line is due do not count.
+    /// A clean run of a due line pushes it out, up to every 30 days.
     pub fn clean(&mut self, key: &str, now: u64) {
         let Some(card) = self.queue.get_mut(key) else { return };
         if card.due > now {
             return;
         }
-        match INTERVAL_DAYS.get(card.step) {
-            Some(days) => {
-                card.due = now + days * DAY;
-                card.step += 1;
-            }
-            None => {
-                self.queue.remove(key);
-            }
-        }
+        card.due = now + INTERVAL_DAYS[card.step.min(INTERVAL_DAYS.len() - 1)] * DAY;
+        card.step = (card.step + 1).min(INTERVAL_DAYS.len() - 1);
     }
 
     pub fn is_due(&self, key: &str, now: u64) -> bool {
@@ -230,6 +223,7 @@ mod tests {
     fn bundled_repertoire_is_legal() {
         let all = parse(DATA).unwrap();
         assert_eq!(all.len(), 16);
+        assert_eq!(all.iter().map(|o| o.lines.len()).sum::<usize>(), 168);
     }
 
     #[test]
@@ -240,7 +234,7 @@ mod tests {
     }
 
     #[test]
-    fn schedule_steps_out_then_leaves() {
+    fn schedule_steps_out_to_30_days() {
         let mut p = OpeningProgress::default();
         p.clean("a", 0);
         assert!(p.queue.is_empty());
@@ -252,6 +246,6 @@ mod tests {
             now += days * DAY;
         }
         p.clean("a", now);
-        assert!(p.queue.is_empty());
+        assert_eq!(p.queue["a"].due, now + 30 * DAY);
     }
 }

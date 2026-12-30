@@ -1,41 +1,20 @@
 //! Window layout, menu and keyboard.
 
+mod background;
 pub mod board;
+mod menu;
 mod openings;
 mod panels;
 mod review;
 pub mod theme;
 
-use egui::{Key, RichText};
+use egui::{Frame, Key, Margin, RichText};
 use shakmaty::{Color, Position};
 
 use crate::app::{App, Mode, OpeningView};
 use board::{Arrow, BLUE, ORANGE, Scene};
 
 pub const NO_ENGINE: &str = "Stockfish was not found next to the app or in bin/. See the README.";
-
-const MENU: [(&str, Option<Mode>); 7] = [
-    ("Free play", Some(Mode::FreePlay)),
-    ("Play bot", Some(Mode::Bot)),
-    ("Review", Some(Mode::Review)),
-    ("Openings", Some(Mode::Openings)),
-    ("Pass and play", Some(Mode::PassAndPlay)),
-    ("Theme", None),
-    ("Quit", None),
-];
-
-fn choose(app: &mut App, ctx: &egui::Context, index: usize) {
-    match MENU[index] {
-        (_, Some(mode)) => app.set_mode(mode),
-        ("Theme", _) => {
-            let next = theme::Theme::ALL.iter().position(|&t| t == app.save.theme).map_or(0, |i| i + 1);
-            app.save.theme = theme::Theme::ALL[next % theme::Theme::ALL.len()];
-            app.save.theme.apply(ctx);
-            app.dirty = true;
-        }
-        _ => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-    }
-}
 
 pub fn keyboard(app: &mut App, ctx: &egui::Context) {
     // Text fields keep Home, End and the arrows.
@@ -45,6 +24,8 @@ pub fn keyboard(app: &mut App, ctx: &egui::Context) {
     let pressed = |k: Key| ctx.input(|i| i.key_pressed(k));
     if pressed(Key::Escape) {
         if app.mode != Mode::Menu {
+            app.theme_menu = false;
+            app.menu_index = 0;
             app.set_mode(Mode::Menu);
         } else if app.previous_mode != Mode::Menu {
             app.mode = app.previous_mode;
@@ -54,13 +35,13 @@ pub fn keyboard(app: &mut App, ctx: &egui::Context) {
     match app.mode {
         Mode::Menu => {
             if pressed(Key::ArrowDown) {
-                app.menu_index = (app.menu_index + 1) % MENU.len();
+                app.menu_index = (app.menu_index + 1) % menu::len(app);
             }
             if pressed(Key::ArrowUp) {
-                app.menu_index = (app.menu_index + MENU.len() - 1) % MENU.len();
+                app.menu_index = (app.menu_index + menu::len(app) - 1) % menu::len(app);
             }
             if pressed(Key::Enter) {
-                choose(app, ctx, app.menu_index);
+                menu::choose(app, ctx, app.menu_index);
             }
         }
         Mode::FreePlay => {
@@ -80,6 +61,12 @@ pub fn keyboard(app: &mut App, ctx: &egui::Context) {
             }
         }
         Mode::Review => {
+            if pressed(Key::ArrowLeft) {
+                app.game.back();
+            }
+            if pressed(Key::ArrowRight) {
+                app.game.forward();
+            }
             if pressed(Key::Home) {
                 app.game.cursor = 0;
             }
@@ -89,32 +76,6 @@ pub fn keyboard(app: &mut App, ctx: &egui::Context) {
         }
         _ => {}
     }
-}
-
-fn menu(app: &mut App, ui: &mut egui::Ui) {
-    let ctx = ui.ctx().clone();
-    ui.vertical_centered(|ui| {
-        ui.add_space(60.0);
-        ui.label(RichText::new("Chess Opening Trainer").size(34.0).strong());
-        ui.add_space(24.0);
-        for (i, (name, _)) in MENU.iter().enumerate() {
-            let text = if *name == "Theme" {
-                format!("Theme: {}", app.save.theme.name())
-            } else {
-                name.to_string()
-            };
-            let button = egui::Button::new(RichText::new(text).size(20.0))
-                .selected(app.menu_index == i)
-                .min_size(egui::vec2(280.0, 40.0));
-            if ui.add(button).clicked() {
-                app.menu_index = i;
-                choose(app, &ctx, i);
-            }
-            ui.add_space(6.0);
-        }
-        ui.add_space(12.0);
-        ui.weak("Up and Down to move, Enter to choose, Esc to go back");
-    });
 }
 
 fn scene_arrows(app: &App) -> (Vec<Arrow>, Option<shakmaty::Square>) {
@@ -200,7 +161,11 @@ fn board_area(app: &mut App, ui: &mut egui::Ui) {
     let pos = app.game.pos().clone();
     let last = app.game.last_move().and_then(|m| m.from().map(|f| (f, crate::chess::target_square(m))));
     let palette = app.save.theme.palette();
-    let scene = Scene { pos: &pos, last, arrows, hint, interactive };
+    let badge = app.review.result.as_ref().filter(|_| app.mode == Mode::Review).and_then(|r| {
+        let m = r.moves.get(app.game.cursor.checked_sub(1)?)?;
+        Some((last?.1, m.label))
+    });
+    let scene = Scene { pos: &pos, last, arrows, hint, badge, interactive };
     let chosen = ui
         .vertical_centered(|ui| board::show(ui, &mut app.board, scene, &palette))
         .inner;
@@ -210,18 +175,24 @@ fn board_area(app: &mut App, ui: &mut egui::Ui) {
 }
 
 pub fn draw(app: &mut App, ui: &mut egui::Ui) {
-    let fill = egui::Frame::central_panel(ui.style());
+    let theme = app.save.theme;
+    let palette = theme.palette();
+    background::draw(ui, theme, app.mode == Mode::Menu);
+    // The low-end profile drops most of the animation.
+    background::decorations(ui, theme, app.settings.review_depth <= 14);
+    let clear = Frame::new().inner_margin(Margin::same(8));
     if app.mode == Mode::Menu {
-        egui::CentralPanel::default().frame(fill).show(ui, |ui| {
+        egui::CentralPanel::default().frame(clear).show(ui, |ui| {
             if let Some(n) = &app.notice {
                 ui.colored_label(egui::Color32::LIGHT_RED, n);
             }
-            menu(app, ui);
+            menu::show(app, ui);
         });
         return;
     }
     let width = (ui.available_width() * 0.34).clamp(290.0, 420.0);
-    egui::Panel::right("side").resizable(false).exact_size(width).show(ui, |ui| {
+    let side = Frame::new().fill(palette.panel).inner_margin(Margin::same(10));
+    egui::Panel::right("side").frame(side).resizable(false).exact_size(width).show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if let Some(n) = app.notice.clone() {
                 ui.colored_label(egui::Color32::LIGHT_RED, n);
@@ -239,5 +210,5 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
             }
         });
     });
-    egui::CentralPanel::default().frame(fill).show(ui, |ui| board_area(app, ui));
+    egui::CentralPanel::default().frame(clear).show(ui, |ui| board_area(app, ui));
 }

@@ -712,6 +712,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_extras",
+ "image",
  "keyring",
  "open",
  "pgn-reader",
@@ -1172,6 +1173,7 @@ dependencies = [
  "ahash",
  "egui",
  "enum-map",
+ "image",
  "itertools",
  "log",
  "mime_guess2",
@@ -1944,6 +1946,8 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
+ "zune-core",
+ "zune-jpeg",
 ]
 
 [[package]]

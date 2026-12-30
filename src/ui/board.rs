@@ -3,8 +3,11 @@
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
 use shakmaty::{Chess, Color, File, Piece, Position, Rank, Role, Square};
 
-use super::theme::Palette;
-use crate::chess::{find_move, is_promotion};
+use super::theme::{Palette, hex};
+use crate::{
+    chess::{find_move, is_promotion},
+    review::math::Label,
+};
 
 #[derive(Default)]
 pub struct BoardState {
@@ -28,6 +31,8 @@ pub struct Scene<'a> {
     pub last: Option<(Square, Square)>,
     pub arrows: Vec<Arrow>,
     pub hint: Option<Square>,
+    /// Review annotation shown on a square.
+    pub badge: Option<(Square, Label)>,
     pub interactive: bool,
 }
 
@@ -90,16 +95,19 @@ pub fn show(
         Rect::from_min_size(rect.min + vec2(c as f32 * size, r as f32 * size), Vec2::splat(size))
     };
     let painter = ui.painter().clone();
+    if let Some((width, color)) = palette.frame {
+        painter.rect_filled(rect.expand(width), 6.0, color);
+    }
 
     for square in Square::ALL {
         let r = rect_of(square);
         let light = square.is_light();
         painter.rect_filled(r, 0.0, if light { palette.light_square } else { palette.dark_square });
         if scene.last.is_some_and(|(a, b)| a == square || b == square) {
-            painter.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(240, 220, 60, 90));
+            painter.rect_filled(r, 0.0, hex(0xffff3373));
         }
         if state.selected == Some(square) {
-            painter.rect_filled(r, 0.0, palette.accent.gamma_multiply(0.55));
+            painter.rect_filled(r, 0.0, hex(0xffff3380));
         }
         if scene.hint == Some(square) {
             painter.circle_stroke(r.center(), size * 0.46, Stroke::new(size * 0.07, ORANGE));
@@ -117,6 +125,14 @@ pub fn show(
         }
     }
 
+    // Red glow under a king in check.
+    if scene.pos.is_check()
+        && let Some(king) = scene.pos.board().king_of(scene.pos.turn())
+    {
+        let r = rect_of(king);
+        super::background::glow(&painter, r.center(), Vec2::splat(size * 0.55), hex(0xff2a2aee), hex(0xe0101000));
+    }
+
     let pointer = response.interact_pointer_pos();
     for square in Square::ALL {
         if let Some(piece) = scene.pos.board().piece_at(square)
@@ -131,7 +147,7 @@ pub fn show(
         for m in scene.pos.legal_moves() {
             if m.from() == Some(from) {
                 let to = crate::chess::target_square(m);
-                painter.circle_filled(rect_of(to).center(), size * 0.13, Color32::from_black_alpha(70));
+                painter.circle_filled(rect_of(to).center(), size * 0.13, Color32::from_black_alpha(46));
             }
         }
     }
@@ -147,6 +163,12 @@ pub fn show(
             a.color,
             Stroke::NONE,
         ));
+    }
+
+    if let Some((square, label)) = scene.badge {
+        let radius = size * 0.2;
+        let corner = rect_of(square).right_top().clamp(rect.min + Vec2::splat(radius), rect.max - Vec2::splat(radius));
+        super::review::badge(&painter, corner, radius, label);
     }
 
     let mut result = None;
