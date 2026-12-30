@@ -30,6 +30,8 @@ pub struct GameSummary {
     pub time_class: String,
     pub end_time: u64,
     pub pgn: String,
+    /// Chess.com's accuracy for White and Black, if it analysed the game.
+    pub accuracy: Option<(f64, f64)>,
 }
 
 #[derive(Deserialize)]
@@ -53,6 +55,13 @@ struct RawGame {
     end_time: u64,
     white: Player,
     black: Player,
+    accuracies: Option<Accuracies>,
+}
+
+#[derive(Deserialize)]
+struct Accuracies {
+    white: f64,
+    black: f64,
 }
 
 #[derive(Deserialize)]
@@ -86,6 +95,7 @@ pub fn recent_games(agent: &ureq::Agent, base: &str, user: &str) -> Result<Vec<G
                 time_class: g.time_class,
                 end_time: g.end_time,
                 pgn: g.pgn?,
+                accuracy: g.accuracies.map(|a| (a.white, a.black)),
             })
         }));
         if games.len() >= 30 {

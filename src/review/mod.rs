@@ -88,6 +88,10 @@ pub struct GameInput {
     pub black: String,
     pub white_elo: u32,
     pub black_elo: u32,
+    pub date: String,
+    pub result: String,
+    /// Chess.com's own accuracy, when the game came from there.
+    pub chesscom_accuracy: Option<(f64, f64)>,
 }
 
 pub struct MoveReview {
@@ -105,6 +109,8 @@ pub struct Review {
     pub moves: Vec<MoveReview>,
     /// White's winning chances in percent, one per position.
     pub white_win: Vec<f64>,
+    /// Best-line score of each position, for the side to move.
+    pub scores: Vec<Score>,
     pub white_accuracy: Option<f64>,
     pub black_accuracy: Option<f64>,
 }
@@ -117,7 +123,7 @@ enum End {
 fn finished(pos: &Chess) -> Option<End> {
     if pos.is_checkmate() {
         Some(End::Mated)
-    } else if pos.is_stalemate() || pos.is_insufficient_material() {
+    } else if pos.is_stalemate() || pos.is_insufficient_material() || pos.halfmoves() >= 100 {
         Some(End::Draw)
     } else {
         None
@@ -138,7 +144,7 @@ pub fn run(
     input: GameInput,
     depth: u8,
     book: &Book,
-    repertoire: &HashSet<(u64, String)>,
+    repertoire: &HashSet<String>,
     mut progress: impl FnMut(usize, usize),
 ) -> Result<Review, ReviewError> {
     let game = &input.game;
@@ -170,6 +176,7 @@ pub fn run(
 
     let mut moves: Vec<MoveReview> = Vec::with_capacity(n);
     let mut opening = None;
+    let (mut prefix, mut out_of_book, mut previous) = (String::new(), false, None);
     for i in 0..n {
         let before = game.pos_at(i);
         let after = game.pos_at(i + 1);
@@ -194,8 +201,15 @@ pub fn run(
             reply.push(m);
         }
 
-        let named = book.name(after);
-        if let Some(name) = named.filter(|n| !n.is_empty()) {
+        // Book lasts until the first move that is in neither the book nor the repertoire.
+        prefix.push_str(&plain_san(before, ply.mv));
+        prefix.push(' ');
+        let known = !out_of_book && book.contains(after);
+        let in_repertoire =
+            !out_of_book && game.start == Chess::default() && repertoire.contains(&prefix);
+        if !known && !in_repertoire {
+            out_of_book = true;
+        } else if let Some(name) = book.name(after) {
             opening = Some(name.to_string());
         }
         let facts = MoveFacts {
@@ -204,12 +218,14 @@ pub fn run(
             ep_after,
             second_gap,
             is_best,
-            gives_mate: after.is_checkmate(),
+            gives_mate: after.is_checkmate()
+                || lines.first().is_some_and(|l| l.score == Score::Mate(1)),
             sacrifice: see::is_sacrifice(before, ply.mv, &reply),
-            known_position: named.is_some(),
-            repertoire: repertoire.contains(&(crate::chess::key_of(before), plain_san(before, ply.mv))),
-            previous: moves.last().map(|m| m.label),
+            known_position: known,
+            repertoire: in_repertoire,
+            previous,
         };
+        previous = Some(math::std_class(loss, is_best, len_for(elo)));
         moves.push(MoveReview {
             san: ply.san.clone(),
             white_moved,
@@ -224,37 +240,103 @@ pub fn run(
     let movers: Vec<bool> = moves.iter().map(|m| m.white_moved).collect();
     let scores: Vec<f64> = moves.iter().map(|m| m.score).collect();
     let (white_accuracy, black_accuracy) = math::accuracy(&white_win, &movers, &scores);
-    Ok(Review { input, moves, white_win, white_accuracy, black_accuracy })
+    let scores = analysis.iter().map(|l| l.first().map_or(Score::Cp(0), |l| l.score)).collect();
+    Ok(Review { input, moves, white_win, scores, white_accuracy, black_accuracy })
 }
 
 impl Review {
-    fn rows(&self) -> Vec<[String; 7]> {
-        let header = ["Ply", "Side", "Move", "Label", "Loss", "White win %", "Best"];
-        let mut rows = vec![header.map(str::to_string)];
-        rows.extend(self.moves.iter().enumerate().map(|(i, m)| {
-            [
-                (i + 1).to_string(),
+    /// Evaluation after move `i`, from White's side.
+    pub fn evaluation(&self, i: usize) -> String {
+        let pos = self.input.game.pos_at(i + 1);
+        match finished(pos) {
+            Some(End::Mated) if pos.turn() == Color::White => return "0-1".into(),
+            Some(End::Mated) => return "1-0".into(),
+            Some(End::Draw) => return "draw".into(),
+            None => {}
+        }
+        let sign = if pos.turn() == Color::White { 1 } else { -1 };
+        match self.scores[i + 1] {
+            Score::Mate(m) => format!("{}M{}", if m * sign > 0 { "+" } else { "-" }, m.abs()),
+            Score::Cp(cp) if cp * sign > 0 => format!("+{:.2}", f64::from(cp * sign) / 100.0),
+            Score::Cp(cp) => format!("{:.2}", f64::from(cp * sign) / 100.0),
+        }
+    }
+
+    /// The original's export layout: game details, a blank row, then the moves.
+    fn rows(&self) -> Vec<Vec<String>> {
+        let i = &self.input;
+        let one = |a: Option<f64>| a.map_or(String::new(), |a| format!("{a:.1}"));
+        let opening = self.moves.last().and_then(|m| m.opening.clone()).unwrap_or_default();
+        let info = [
+            ("White", i.white.clone()),
+            ("Black", i.black.clone()),
+            ("Date", i.date.clone()),
+            ("Result", i.result.clone()),
+            ("Opening", opening),
+            ("White rating used", i.white_elo.to_string()),
+            ("Black rating used", i.black_elo.to_string()),
+            ("White accuracy (this app)", one(self.white_accuracy)),
+            ("Black accuracy (this app)", one(self.black_accuracy)),
+            ("White accuracy (Chess.com)", one(i.chesscom_accuracy.map(|a| a.0))),
+            ("Black accuracy (Chess.com)", one(i.chesscom_accuracy.map(|a| a.1))),
+        ];
+        let mut rows: Vec<Vec<String>> = info
+            .into_iter()
+            .map(|(k, v)| {
+                // Stop a spreadsheet reading a name from a PGN as a formula.
+                let v = if v.starts_with(['=', '+', '-', '@']) { format!("'{v}") } else { v };
+                vec![k.to_string(), v]
+            })
+            .collect();
+        rows.push(Vec::new());
+        let head = ["Move", "Side", "Played", "Label", "Engine best", "Evaluation after", "Expected points lost"];
+        rows.push(head.map(str::to_string).to_vec());
+        rows.extend(self.moves.iter().enumerate().map(|(n, m)| {
+            vec![
+                i.game.pos_at(n).fullmoves().to_string(),
                 if m.white_moved { "White" } else { "Black" }.to_string(),
                 m.san.clone(),
                 m.label.name().to_string(),
+                m.best.clone().unwrap_or_else(|| m.san.clone()),
+                self.evaluation(n),
                 format!("{:.3}", m.loss),
-                format!("{:.1}", self.white_win[i + 1]),
-                m.best.clone().unwrap_or_default(),
             ]
         }));
         rows
     }
 
+    /// Starts with a byte order mark so that Excel reads it as UTF-8.
     pub fn to_csv(&self) -> String {
-        let mut w = csv::Writer::from_writer(Vec::new());
+        let mut w = csv::WriterBuilder::new()
+            .flexible(true)
+            .terminator(csv::Terminator::CRLF)
+            .from_writer("\u{feff}".as_bytes().to_vec());
         for row in self.rows() {
-            w.write_record(&row).expect("writing to memory");
+            if row.is_empty() {
+                w.write_record([""]).expect("writing to memory");
+            } else {
+                w.write_record(&row).expect("writing to memory");
+            }
         }
         String::from_utf8(w.into_inner().expect("writing to memory")).expect("input is UTF-8")
     }
 
     pub fn to_tsv(&self) -> String {
-        self.rows().iter().map(|r| r.join("\t") + "\n").collect()
+        self.rows()
+            .iter()
+            .map(|r| r.iter().map(|c| c.replace(['\t', '\n'], " ")).collect::<Vec<_>>().join("\t"))
+            .collect::<Vec<_>>()
+            .join("\r\n")
+    }
+
+    pub fn file_name(&self) -> String {
+        let name = format!("{} vs {}", self.input.white, self.input.black);
+        let clean: String = name
+            .chars()
+            .filter(|c| c.is_alphanumeric() || " ._-".contains(*c))
+            .take(80)
+            .collect();
+        format!("{clean}.csv")
     }
 }
 
@@ -274,13 +356,23 @@ mod tests {
     #[test]
     fn mate_ends_the_game_without_the_engine() {
         let game = first_game(b"1. f3 e5 2. g4 Qh4# 0-1").unwrap().game;
-        let input = GameInput { game, white: "a".into(), black: "b".into(), white_elo: 1200, black_elo: 1200 };
+        let input = GameInput {
+            game,
+            white: "=a".into(),
+            black: "b".into(),
+            white_elo: 1200,
+            black_elo: 1200,
+            date: String::new(),
+            result: "0-1".into(),
+            chesscom_accuracy: None,
+        };
         let book = Book::load();
         let r = run(&mut Flat, input, 1, &book, &HashSet::new(), |_, _| {}).unwrap();
         assert_eq!(r.white_win[4], 0.0);
         assert_eq!(r.moves[3].loss, 0.0);
         assert!(r.black_accuracy.unwrap() > r.white_accuracy.unwrap() - 0.1);
-        assert_eq!(r.to_tsv().lines().count(), 5);
-        assert!(r.to_csv().starts_with("Ply,Side"));
+        assert_eq!(r.to_tsv().lines().count(), 17);
+        assert!(r.to_tsv().contains("Qh4#\tBook\ta6\t0-1"), "{}", r.to_tsv());
+        assert!(r.to_csv().starts_with("\u{feff}White,'=a\r\n"));
     }
 }

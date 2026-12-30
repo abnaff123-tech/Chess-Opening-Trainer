@@ -83,13 +83,6 @@ pub enum BotColor {
     Random,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-pub enum SideFilter {
-    Both,
-    White,
-    Black,
-}
-
 #[derive(Default)]
 pub struct Analysis {
     pub on: bool,
@@ -117,13 +110,15 @@ pub struct ReviewState {
     cancel: Arc<AtomicBool>,
     pub games: Vec<GameSummary>,
     pub games_wait: Option<ReqId>,
-    pub filter: SideFilter,
     pub status: String,
     /// Names and ratings of the game on the board.
     pub white: String,
     pub black: String,
     pub white_elo: Option<u32>,
     pub black_elo: Option<u32>,
+    pub date: String,
+    pub result_tag: String,
+    pub chesscom_accuracy: Option<(f64, f64)>,
 }
 
 pub struct DatabaseState {
@@ -158,6 +153,8 @@ pub struct App {
     pub mode: Mode,
     pub previous_mode: Mode,
     pub menu_index: usize,
+    /// The menu is showing the list of themes.
+    pub theme_menu: bool,
     pub save: SaveData,
     save_path: Option<PathBuf>,
     pub dirty: bool,
@@ -173,7 +170,7 @@ pub struct App {
     pub db: DatabaseState,
     pub openings: OpeningState,
     pub book: Arc<Book>,
-    repertoire: Arc<HashSet<(u64, String)>>,
+    repertoire: Arc<HashSet<String>>,
     chesscom: Sender<(ReqId, String)>,
     sink: Sink,
     rx: Receiver<Msg>,
@@ -188,10 +185,11 @@ impl App {
 
         let save_path = store::default_path();
         let (save, notice) = save_path.as_deref().map(store::load).unwrap_or_default();
+        ui::theme::install_fonts(&cc.egui_ctx);
         save.theme.apply(&cc.egui_ctx);
 
         let openings = training::load();
-        let repertoire = Arc::new(training::repertoire_moves(&openings));
+        let repertoire = Arc::new(training::repertoire_prefixes(&openings));
 
         // One thread per service, so requests to each run one at a time.
         let (lichess_tx, lichess_rx) = channel::<(ReqId, String, String)>();
@@ -223,6 +221,7 @@ impl App {
             mode: Mode::Menu,
             previous_mode: Mode::Menu,
             menu_index: 0,
+            theme_menu: false,
             save,
             save_path,
             dirty: false,
@@ -247,12 +246,14 @@ impl App {
                 cancel: Arc::default(),
                 games: Vec::new(),
                 games_wait: None,
-                filter: SideFilter::Both,
                 status: String::new(),
                 white: "White".into(),
                 black: "Black".into(),
                 white_elo: None,
                 black_elo: None,
+                date: String::new(),
+                result_tag: String::new(),
+                chesscom_accuracy: None,
             },
             db: DatabaseState {
                 source: DbSource::Off,
@@ -313,6 +314,9 @@ impl App {
         self.review.black = "Black".into();
         self.review.white_elo = None;
         self.review.black_elo = None;
+        self.review.date.clear();
+        self.review.result_tag.clear();
+        self.review.chesscom_accuracy = None;
         self.openings.view = OpeningView::List;
         self.openings.opponent_at = None;
     }
@@ -364,6 +368,9 @@ impl App {
         let (w, b) = api.unwrap_or_default();
         self.review.white_elo = Some(resolve_elo(w, g.tag("WhiteElo")));
         self.review.black_elo = Some(resolve_elo(b, g.tag("BlackElo")));
+        self.review.date = g.tag("Date").unwrap_or_default().to_string();
+        self.review.result_tag = g.tag("Result").unwrap_or_default().to_string();
+        self.review.chesscom_accuracy = None;
         self.game = g.game;
         self.game.cursor = 0;
         self.review.result = None;
@@ -389,6 +396,7 @@ impl App {
         match pgn::first_game(summary.pgn.as_bytes()) {
             Ok(g) => {
                 self.load_game(g, Some((summary.white_elo, summary.black_elo)));
+                self.review.chesscom_accuracy = summary.accuracy;
                 self.start_review();
             }
             Err(e) => self.review.status = format!("Could not read that game: {e}"),
@@ -419,6 +427,9 @@ impl App {
             black: self.review.black.clone(),
             white_elo: self.review.white_elo.unwrap_or(1200),
             black_elo: self.review.black_elo.unwrap_or(1200),
+            date: self.review.date.clone(),
+            result: self.review.result_tag.clone(),
+            chesscom_accuracy: self.review.chesscom_accuracy,
         };
         let (settings, sink) = (self.settings, self.sink.clone());
         let (book, repertoire) = (self.book.clone(), self.repertoire.clone());
@@ -441,8 +452,8 @@ impl App {
 
     pub fn save_csv(&mut self) {
         let Some(review) = &self.review.result else { return };
-        let csv = review.to_csv();
-        let Some(path) = rfd::FileDialog::new().set_file_name("review.csv").save_file() else { return };
+        let (csv, name) = (review.to_csv(), review.file_name());
+        let Some(path) = rfd::FileDialog::new().set_file_name(name).save_file() else { return };
         self.review.status = match std::fs::write(&path, csv) {
             Ok(()) => format!("Saved {}", path.display()),
             Err(e) => format!("Could not save: {e}"),

@@ -38,32 +38,27 @@ fn balance(pos: &Chess, side: Color) -> i32 {
         .sum()
 }
 
-/// `before` is the position before `played`; `reply_pv` is the engine line after it.
+/// The engine's reply captures, that exchange loses at least 2 points, and the
+/// material is still down after the engine line's captures have played out.
 pub fn is_sacrifice(before: &Chess, played: Move, reply_pv: &[Move]) -> bool {
     let mover = before.turn();
     let mut after = before.clone();
     after.play_unchecked(played);
     let Some(&reply) = reply_pv.first() else { return false };
-    if !reply.is_capture() || !after.is_legal(reply) {
-        return false;
-    }
-    let mut next = after.clone();
-    next.play_unchecked(reply);
-    let mut loss = reply.capture().map_or(0, value) - see(&next, reply.to());
-    if reply.to() == played.to() {
-        loss -= played.capture().map_or(0, value);
-    }
-    if loss < 2 {
+    if !reply.is_capture() || !after.is_legal(reply) || see(&after, reply.to()) < 2 {
         return false;
     }
     let mut line = after;
     for &m in reply_pv.iter().take(8) {
-        if !m.is_capture() || !line.is_legal(m) {
+        if !line.is_legal(m) {
             break;
         }
         line.play_unchecked(m);
+        if !m.is_capture() {
+            break;
+        }
     }
-    balance(&line, mover) < balance(before, mover)
+    balance(before, mover) - balance(&line, mover) >= 2
 }
 
 #[cfg(test)]

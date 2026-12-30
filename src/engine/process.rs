@@ -7,17 +7,17 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::platform;
+pub const BINARY: &str = if cfg!(windows) { "stockfish.exe" } else { "stockfish" };
 
 /// Looks next to the app, then in `bin/` for development. Never the working directory.
 pub fn find_engine() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
-    let mut places = vec![dir.join(platform::ENGINE_BINARY), dir.join("bin").join(platform::ENGINE_BINARY)];
+    let mut places = vec![dir.join(BINARY), dir.join("bin").join(BINARY)];
     // Builds inside the project folder also use the project's bin/.
     let project = Path::new(env!("CARGO_MANIFEST_DIR"));
     if exe.starts_with(project) {
-        places.push(project.join("bin").join(platform::ENGINE_BINARY));
+        places.push(project.join("bin").join(BINARY));
     }
     places.into_iter().find(|p| p.is_file())
 }
@@ -34,7 +34,11 @@ impl Engine {
     pub fn start(path: &Path) -> io::Result<Self> {
         let mut command = Command::new(path);
         command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
-        platform::configure_engine(&mut command);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
         let mut child = command.spawn()?;
         let stdin = child.stdin.take().expect("stdin is piped");
         let stdout = child.stdout.take().expect("stdout is piped");
