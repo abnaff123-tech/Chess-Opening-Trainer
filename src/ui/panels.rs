@@ -1,4 +1,4 @@
-//! Side panels for free play, the bot and pass and play, and the engine box.
+//! The bot side panel, the move list and the engine box.
 
 use egui::{RichText, Ui};
 use shakmaty::{Color, Position};
@@ -31,24 +31,7 @@ pub fn move_list(app: &mut App, ui: &mut Ui) {
     }
 }
 
-pub fn playback(app: &mut App, ui: &mut Ui) {
-    ui.horizontal(|ui| {
-        if ui.button("|<").clicked() {
-            app.game.cursor = 0;
-        }
-        if ui.button("<").clicked() {
-            app.game.back();
-        }
-        if ui.button(">").clicked() {
-            app.game.forward();
-        }
-        if ui.button(">|").clicked() {
-            app.game.cursor = app.game.plies.len();
-        }
-    });
-}
-
-fn score_text(score: Score, white_to_move: bool) -> String {
+pub(super) fn score_text(score: Score, white_to_move: bool) -> String {
     let sign = if white_to_move { 1 } else { -1 };
     match score {
         Score::Cp(cp) => format!("{:+.2}", (sign * cp) as f64 / 100.0),
@@ -164,24 +147,6 @@ fn database(app: &mut App, ui: &mut Ui) {
     }
 }
 
-pub fn free_play(app: &mut App, ui: &mut Ui) {
-    ui.heading("Free play");
-    ui.horizontal(|ui| {
-        if ui.button("New game").clicked() {
-            app.new_game();
-        }
-        if ui.button("Load PGN").clicked() {
-            app.load_pgn_dialog();
-        }
-    });
-    if !app.review.status.is_empty() {
-        ui.weak(&app.review.status);
-    }
-    move_list(app, ui);
-    playback(app, ui);
-    engine_box(app, ui);
-}
-
 pub fn bot(app: &mut App, ui: &mut Ui) {
     ui.heading("Play bot");
     let mut elo = app.save.bot_elo.unwrap_or(1200);
@@ -214,21 +179,6 @@ pub fn bot(app: &mut App, ui: &mut Ui) {
             app.bot.error = None;
         }
     }
-    ui.separator();
-    move_list(app, ui);
-}
-
-pub fn pass_and_play(app: &mut App, ui: &mut Ui) {
-    ui.heading("Pass and play");
-    ui.checkbox(&mut app.auto_flip, "Flip the board for each player");
-    ui.horizontal(|ui| {
-        if ui.button("New game").clicked() {
-            app.new_game();
-        }
-        if ui.button("Undo").clicked() {
-            app.game.undo();
-        }
-    });
     ui.separator();
     move_list(app, ui);
 }

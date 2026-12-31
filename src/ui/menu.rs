@@ -1,7 +1,8 @@
 //! The main menu and the theme list.
 
 use egui::{
-    Align2, Color32, FontId, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
+    epaint::RectShape,
+    Align2, Color32, FontId, Painter, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
 
 use super::theme::{Palette, Theme, hex};
@@ -56,12 +57,10 @@ struct Card<'a> {
     selected: bool,
 }
 
-fn card(ui: &mut Ui, theme: Theme, p: &Palette, c: Card<'_>, compact: bool) -> bool {
+/// The card shape of each theme, shared with the opening cards.
+pub(super) fn shapes(rect: Rect, theme: Theme, p: &Palette, hot: bool) -> Vec<Shape> {
+    let mut out = Vec::new();
     let bleach = theme == Theme::Bleach;
-    let height = if compact { 54.0 } else { 68.0 };
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
-    let hot = c.selected || response.hovered();
-    let painter = ui.painter().clone();
     let border = if hot { p.accent } else { p.edge };
     if bleach {
         // Two cut corners and red brackets.
@@ -75,7 +74,7 @@ fn card(ui: &mut Ui, theme: Theme, p: &Palette, c: Card<'_>, compact: bool) -> b
             rect.left_top() + vec2(0.0, k),
         ];
         let fill = if hot { hex(0x3a0e14f2) } else { p.glass };
-        painter.add(Shape::convex_polygon(shape, fill, Stroke::new(2.0, border)));
+        out.push(Shape::convex_polygon(shape, fill, Stroke::new(2.0, border)));
         let inner = rect.shrink(6.0);
         let red = Stroke::new(2.0, hex(0xe0303cff));
         for (corner, dx, dy) in [
@@ -84,12 +83,27 @@ fn card(ui: &mut Ui, theme: Theme, p: &Palette, c: Card<'_>, compact: bool) -> b
             (inner.left_bottom(), 18.0, -18.0),
             (inner.right_bottom(), -18.0, -18.0),
         ] {
-            painter.line_segment([corner, corner + vec2(dx, 0.0)], red);
-            painter.line_segment([corner, corner + vec2(0.0, dy.clamp(-12.0, 12.0))], red);
+            out.push(Shape::line_segment([corner, corner + vec2(dx, 0.0)], red));
+            out.push(Shape::line_segment([corner, corner + vec2(0.0, dy.clamp(-12.0, 12.0))], red));
         }
     } else {
-        painter.rect(rect, 16.0, p.glass, Stroke::new(if hot { 2.0 } else { 1.0 }, border), StrokeKind::Inside);
+        let stroke = Stroke::new(if hot { 2.0 } else { 1.0 }, border);
+        out.push(Shape::Rect(RectShape::new(rect, 16.0, p.glass, stroke, StrokeKind::Inside)));
     }
+    out
+}
+
+pub(super) fn frame(painter: &Painter, rect: Rect, theme: Theme, p: &Palette, hot: bool) {
+    painter.extend(shapes(rect, theme, p, hot));
+}
+
+fn card(ui: &mut Ui, theme: Theme, p: &Palette, c: Card<'_>, compact: bool) -> bool {
+    let bleach = theme == Theme::Bleach;
+    let height = if compact { 54.0 } else { 68.0 };
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+    let hot = c.selected || response.hovered();
+    let painter = ui.painter().clone();
+    frame(&painter, rect, theme, p, hot);
 
     let icon_side = if compact { 38.0 } else if bleach { 52.0 } else { 46.0 };
     let icon_box = Rect::from_center_size(pos2(rect.left() + 18.0 + icon_side / 2.0, rect.center().y), Vec2::splat(icon_side));

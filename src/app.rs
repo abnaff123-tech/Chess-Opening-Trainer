@@ -5,7 +5,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc::{Receiver, Sender, channel}},
     thread,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use rand::RngExt;
@@ -26,6 +26,7 @@ use crate::{
         lichess::{self, Database, ExplorerData},
     },
     review::{self, EngineAnalyser, GameInput, Review, ReviewError, book::Book, math::resolve_elo},
+    sound::Sounds,
     store::{self, SaveData},
     training::{self, Attempt, Drill, Opening},
     ui,
@@ -42,6 +43,9 @@ pub enum Mode {
 }
 
 pub type ReqId = u64;
+
+/// How long the opponent waits before replying in Learn and Drill.
+const REPLY_PAUSE: Duration = Duration::from_millis(450);
 
 #[allow(clippy::large_enum_variant)] // few messages, sent rarely
 pub enum Msg {
@@ -111,6 +115,8 @@ pub struct ReviewState {
     pub games: Vec<GameSummary>,
     pub games_wait: Option<ReqId>,
     pub status: String,
+    /// Cursor for which the best move is drawn on the board.
+    pub show_best: Option<usize>,
     /// Names and ratings of the game on the board.
     pub white: String,
     pub black: String,
@@ -124,6 +130,10 @@ pub struct ReviewState {
 pub struct DatabaseState {
     pub source: DbSource,
     pub token: String,
+    /// A token has been saved, so its input can be folded away.
+    pub token_saved: bool,
+    /// The token as it was before editing began.
+    pub editing: Option<String>,
     pub key: Option<(DbSource, u64)>,
     pub data: Option<ExplorerData>,
     pub status: String,
@@ -135,6 +145,8 @@ pub struct DatabaseState {
 
 pub enum OpeningView {
     List,
+    /// One opening and its lines.
+    Course { opening: usize },
     Learn { opening: usize, line: usize },
     Drill(Drill),
 }
@@ -142,11 +154,17 @@ pub enum OpeningView {
 pub struct OpeningState {
     pub all: Vec<Opening>,
     pub view: OpeningView,
+    /// Text in the search box of the opening cards.
+    pub search: String,
+    /// Only show openings played with this colour.
+    pub filter: Option<Color>,
     pub message: String,
     /// Lines still waiting in a "Review due" session.
     pub due_queue: VecDeque<(usize, usize)>,
     pub finished: bool,
     pub opponent_at: Option<Instant>,
+    /// Learn mode: the cursor the opponent should reply at, and when.
+    pub learn_reply: Option<(usize, Instant)>,
 }
 
 pub struct App {
@@ -170,6 +188,7 @@ pub struct App {
     pub db: DatabaseState,
     pub openings: OpeningState,
     pub book: Arc<Book>,
+    sounds: Sounds,
     repertoire: Arc<HashSet<String>>,
     chesscom: Sender<(ReqId, String)>,
     sink: Sink,
@@ -217,6 +236,7 @@ impl App {
         });
 
         let settings = profile::detect(save.perf);
+        let token = store::load_token().unwrap_or_default();
         App {
             mode: Mode::Menu,
             previous_mode: Mode::Menu,
@@ -247,6 +267,7 @@ impl App {
                 games: Vec::new(),
                 games_wait: None,
                 status: String::new(),
+                show_best: None,
                 white: "White".into(),
                 black: "Black".into(),
                 white_elo: None,
@@ -257,7 +278,9 @@ impl App {
             },
             db: DatabaseState {
                 source: DbSource::Off,
-                token: store::load_token().unwrap_or_default(),
+                token_saved: !token.trim().is_empty(),
+                editing: None,
+                token,
                 key: None,
                 data: None,
                 status: String::new(),
@@ -269,11 +292,15 @@ impl App {
             openings: OpeningState {
                 all: openings,
                 view: OpeningView::List,
+                search: String::new(),
+                filter: None,
                 message: String::new(),
                 due_queue: VecDeque::new(),
                 finished: false,
                 opponent_at: None,
+                learn_reply: None,
             },
+            sounds: Sounds::new(),
             book: Arc::new(Book::load()),
             repertoire,
             chesscom: chesscom_tx,
@@ -606,6 +633,8 @@ impl App {
     }
 
     pub fn save_token(&mut self) {
+        self.db.token_saved = !self.db.token.trim().is_empty();
+        self.db.editing = None;
         self.db.status = if store::save_token(self.db.token.trim()) {
             "Token saved in the system keychain.".into()
         } else {
@@ -630,6 +659,25 @@ impl App {
 
     // ---- openings ----
 
+    pub fn course(&mut self, opening: usize) {
+        let o = &self.openings.all[opening];
+        self.game = Game::default();
+        for &m in o.shared_start(6) {
+            self.game.play(m);
+        }
+        self.board = Default::default();
+        self.board.flipped = o.color == Color::Black;
+        self.openings.view = OpeningView::Course { opening };
+        self.openings.due_queue.clear();
+    }
+
+    pub fn all_openings(&mut self) {
+        self.openings.view = OpeningView::List;
+        self.openings.due_queue.clear();
+        self.game = Game::default();
+        self.board = Default::default();
+    }
+
     pub fn learn(&mut self, opening: usize, line: usize) {
         self.game = Game::default();
         self.board = Default::default();
@@ -637,6 +685,9 @@ impl App {
         self.openings.view = OpeningView::Learn { opening, line };
         self.openings.message.clear();
         self.openings.due_queue.clear();
+        // Playing Black, White's first move comes by itself.
+        self.openings.learn_reply =
+            (self.openings.all[opening].color == Color::Black).then(|| (0, Instant::now() + REPLY_PAUSE));
     }
 
     pub fn drill(&mut self, opening: usize, line: usize) {
@@ -662,7 +713,7 @@ impl App {
     pub fn next_due(&mut self) {
         match self.openings.due_queue.pop_front() {
             Some((o, l)) => self.drill(o, l),
-            None => self.openings.view = OpeningView::List,
+            None => self.all_openings(),
         }
     }
 
@@ -682,7 +733,27 @@ impl App {
         let next = if ids.contains(&line) { line } else { ids[0] };
         self.openings.view = OpeningView::Learn { opening, line: next };
         self.openings.message.clear();
+        let color = o.color;
         self.game.play(m);
+        // After your move the opponent replies; stepping back cancels it.
+        self.openings.learn_reply =
+            (self.game.pos().turn() != color).then(|| (self.game.cursor, Instant::now() + REPLY_PAUSE));
+    }
+
+    fn drive_learn(&mut self, ctx: &egui::Context) {
+        if self.mode != Mode::Openings || !matches!(self.openings.view, OpeningView::Learn { .. }) {
+            return;
+        }
+        let Some((cursor, at)) = self.openings.learn_reply else { return };
+        if cursor != self.game.cursor {
+            self.openings.learn_reply = None;
+        } else if Instant::now() >= at {
+            self.openings.learn_reply = None;
+            self.learn_forward();
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(at - Instant::now());
+        }
     }
 
     pub fn learn_forward(&mut self) {
@@ -771,8 +842,7 @@ impl App {
         if self.game.pos().turn() == opening.color {
             return;
         }
-        let pause = std::time::Duration::from_millis(450);
-        let at = *self.openings.opponent_at.get_or_insert_with(|| Instant::now() + pause);
+        let at = *self.openings.opponent_at.get_or_insert_with(|| Instant::now() + REPLY_PAUSE);
         if Instant::now() >= at {
             self.game.play(next);
             d.ply += 1;
@@ -791,7 +861,7 @@ impl App {
             Mode::Openings => match self.openings.view {
                 OpeningView::Learn { .. } => self.learn_move(m),
                 OpeningView::Drill(_) => self.drill_move(m),
-                OpeningView::List => {}
+                OpeningView::List | OpeningView::Course { .. } => {}
             },
             _ => self.play(m),
         }
@@ -890,8 +960,12 @@ impl eframe::App for App {
         self.receive();
         ui::keyboard(self, &ctx);
         ui::draw(self, ui);
+        if let Some(cue) = self.board.cue.take() {
+            self.sounds.play(cue);
+        }
         self.drive_bot();
         self.drive_drill(&ctx);
+        self.drive_learn(&ctx);
         self.drive_analysis();
         self.drive_database();
         self.persist();

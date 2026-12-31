@@ -7,6 +7,7 @@ mod engine;
 mod engine_tests;
 mod net;
 mod review;
+mod sound;
 mod store;
 mod training;
 mod ui;

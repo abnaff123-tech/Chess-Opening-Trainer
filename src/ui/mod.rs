@@ -1,12 +1,18 @@
 //! Window layout, menu and keyboard.
 
 mod background;
+mod catalogue;
+mod course;
+mod explorer;
+mod free_play;
 pub mod board;
 mod menu;
 mod openings;
 mod panels;
+mod pass_play;
 mod review;
 pub mod theme;
+mod widgets;
 
 use egui::{Frame, Key, Margin, RichText};
 use shakmaty::{Color, Position};
@@ -114,12 +120,68 @@ fn scene_arrows(app: &App) -> (Vec<Arrow>, Option<shakmaty::Square>) {
                 }
             }
         }
-        OpeningView::List => {}
+        OpeningView::List | OpeningView::Course { .. } => {}
     }
     (arrows, hint)
 }
 
+/// Board with player strips above and below and the eval bar on its left.
+fn review_board(app: &mut App, ui: &mut egui::Ui) {
+    let area = ui.available_rect_before_wrap();
+    let (strip, bar, gap) = (28.0, 28.0, 8.0);
+    let side = (area.height() - 2.0 * (strip + gap)).min(area.width() - bar - gap).max(160.0).floor();
+    let min = area.center() - egui::vec2(side + bar + gap, side + 2.0 * (strip + gap)) / 2.0;
+    let board = egui::Rect::from_min_size(min + egui::vec2(bar + gap, strip + gap), egui::Vec2::splat(side));
+    let (top, bottom) = if app.board.flipped { (Color::White, Color::Black) } else { (Color::Black, Color::White) };
+    for (color, y) in [(top, board.top() - strip - gap), (bottom, board.bottom() + gap)] {
+        let row = egui::Rect::from_min_size(egui::pos2(board.left(), y), egui::vec2(side, strip));
+        let layout = egui::Layout::left_to_right(egui::Align::Center);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(row).layout(layout), |ui| {
+            review::player_strip(app, ui, color);
+            if color == top {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Menu").clicked() {
+                        app.set_mode(Mode::Menu);
+                    }
+                });
+            }
+        });
+    }
+    let left = egui::Rect::from_min_size(egui::pos2(min.x, board.top()), egui::vec2(bar, side));
+    review::eval_bar(app, ui, left);
+
+    // "Show best" draws the position before the move, with the engine's choice.
+    let cursor = app.game.cursor;
+    let best = app.review.show_best.filter(|&c| c == cursor && c > 0).and_then(|c| {
+        let san = app.review.result.as_ref()?.moves.get(c - 1)?.best.clone()?;
+        crate::chess::san_move(app.game.pos_at(c - 1), &san)
+    });
+    let pos = match best {
+        Some(_) => app.game.pos_at(cursor - 1).clone(),
+        None => app.game.pos().clone(),
+    };
+    let ends = |m: shakmaty::Move| m.from().map(|f| (f, crate::chess::target_square(m)));
+    let last = if best.is_some() { None } else { app.game.last_move().and_then(ends) };
+    let arrows = best.and_then(ends).map(|(from, to)| Arrow { from, to, color: ORANGE }).into_iter().collect();
+    let badge = app.review.result.as_ref().and_then(|r| {
+        let m = r.moves.get(cursor.checked_sub(1)?)?;
+        Some((last?.1, m.label))
+    });
+    let interactive = app.review.running.is_none() && best.is_none();
+    let scene = Scene { pos: &pos, last, arrows, hint: None, badge, interactive };
+    let palette = app.save.theme.palette();
+    let chosen = ui
+        .scope_builder(egui::UiBuilder::new().max_rect(board), |ui| board::show(ui, &mut app.board, scene, &palette))
+        .inner;
+    if let Some((from, to, promotion)) = chosen {
+        app.board_move(from, to, promotion);
+    }
+}
+
 fn board_area(app: &mut App, ui: &mut egui::Ui) {
+    if app.mode == Mode::Review {
+        return review_board(app, ui);
+    }
     ui.horizontal(|ui| {
         if ui.button("Menu").clicked() {
             app.set_mode(Mode::Menu);
@@ -134,7 +196,11 @@ fn board_area(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     ui.add_space(6.0);
+    play_board(app, ui);
+}
 
+/// The interactive board for every mode but Review.
+fn play_board(app: &mut App, ui: &mut egui::Ui) {
     let interactive = match app.mode {
         Mode::Bot => {
             app.bot.active
@@ -148,7 +214,7 @@ fn board_area(app: &mut App, ui: &mut egui::Ui) {
             OpeningView::Drill(d) => {
                 !app.openings.finished && app.game.pos().turn() == app.openings.all[d.opening].color
             }
-            OpeningView::List => false,
+            OpeningView::List | OpeningView::Course { .. } => false,
         },
         Mode::PassAndPlay => app.game.result_text().is_none(),
         _ => true,
@@ -190,9 +256,42 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         });
         return;
     }
-    let width = (ui.available_width() * 0.34).clamp(290.0, 420.0);
-    let side = Frame::new().fill(palette.panel).inner_margin(Margin::same(10));
+    if app.mode == Mode::Openings {
+        egui::CentralPanel::default().frame(clear).show(ui, |ui| match app.openings.view {
+            OpeningView::List => catalogue::show(app, ui),
+            _ => course::show(app, ui),
+        });
+        return;
+    }
+    if app.mode == Mode::FreePlay {
+        egui::CentralPanel::default().frame(clear).show(ui, |ui| course::layout(app, ui, (4, 0), free_play::panel));
+        return;
+    }
+    if app.mode == Mode::PassAndPlay {
+        egui::CentralPanel::default().frame(clear).show(ui, |ui| course::layout(app, ui, (5, 0), pass_play::panel));
+        return;
+    }
+    // A window taller than the monitor would hide the bottom controls.
+    let screen = ui.ctx().content_rect();
+    let monitor = ui.ctx().input(|i| i.viewport().monitor_size);
+    if monitor.is_some_and(|m| screen.height() > m.y) {
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+    }
+    let reviewing = app.mode == Mode::Review;
+    let width = if reviewing {
+        (screen.width() * 0.28).clamp(320.0, 440.0)
+    } else {
+        (ui.available_width() * 0.34).clamp(290.0, 420.0)
+    };
+    let fill = if reviewing { theme::review_tokens::BG } else { palette.panel };
+    let side = Frame::new().fill(fill).inner_margin(Margin::same(10));
     egui::Panel::right("side").frame(side).resizable(false).exact_size(width).show(ui, |ui| {
+        if reviewing {
+            if let Some(n) = app.notice.clone() {
+                ui.colored_label(egui::Color32::LIGHT_RED, n);
+            }
+            return review::panel(app, ui);
+        }
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if let Some(n) = app.notice.clone() {
                 ui.colored_label(egui::Color32::LIGHT_RED, n);
@@ -201,12 +300,8 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
             match app.mode {
-                Mode::FreePlay => panels::free_play(app, ui),
                 Mode::Bot => panels::bot(app, ui),
-                Mode::PassAndPlay => panels::pass_and_play(app, ui),
-                Mode::Review => review::panel(app, ui),
-                Mode::Openings => openings::panel(app, ui),
-                Mode::Menu => {}
+                _ => {}
             }
         });
     });

@@ -2,6 +2,7 @@
  {
   "name": "Caro-Kann",
   "color": "black",
+  "about": "A sturdy answer to 1.e4. Back up ...d5 with the c-pawn and keep your light-squared bishop free.",
   "lines": [
    {
     "group": "Advance",
@@ -118,6 +119,7 @@
  {
   "name": "Ponziani",
   "color": "white",
+  "about": "An early c3 to build a big centre against 1...e5, with traps for players who have not seen it.",
   "lines": [
    {
     "group": "3...Nf6",
@@ -184,6 +186,7 @@
  {
   "name": "Italian",
   "color": "white",
+  "about": "Aim the bishop at f7, develop quickly, then fight for the centre with c3 and d4.",
   "lines": [
    {
     "group": "Giuoco Pianissimo",
@@ -290,6 +293,7 @@
  {
   "name": "King’s Indian",
   "color": "black",
+  "about": "Let White take the centre, castle early, then hit back hard with ...e5 or ...c5.",
   "lines": [
    {
     "group": "Classical",
@@ -371,6 +375,7 @@
  {
   "name": "Vienna",
   "color": "white",
+  "about": "Start with Nc3 and keep the f-pawn ready. Quiet at first, then a kingside attack.",
   "lines": [
    {
     "group": "Vienna Gambit",
@@ -437,6 +442,7 @@
  {
   "name": "Scotch",
   "color": "white",
+  "about": "Open the centre on move three with d4 and get free, active piece play.",
   "lines": [
    {
     "group": "4...Nf6",
@@ -503,6 +509,7 @@
  {
   "name": "Scandinavian",
   "color": "black",
+  "about": "Challenge e4 on move one and reach positions that you choose, not White.",
   "lines": [
    {
     "group": "3...Qa5",
@@ -569,6 +576,7 @@
  {
   "name": "Anti-Scandinavian",
   "color": "white",
+  "about": "What to play when Black answers 1.e4 with ...d5.",
   "lines": [
    {
     "group": "1. vs 3...Qa5",
@@ -595,6 +603,7 @@
  {
   "name": "London",
   "color": "white",
+  "about": "A solid set-up with the bishop on f4 that works against most Black replies.",
   "lines": [
    {
     "group": "London",
@@ -626,6 +635,7 @@
  {
   "name": "Queen’s Gambit",
   "color": "white",
+  "about": "Offer the c-pawn to pull Black away from the centre and take control of it.",
   "lines": [
    {
     "group": "Declined",
@@ -677,6 +687,7 @@
  {
   "name": "Ruy Lopez",
   "color": "white",
+  "about": "Pressure the knight that guards e5 and build a lasting positional edge.",
   "lines": [
    {
     "group": "Closed",
@@ -728,6 +739,7 @@
  {
   "name": "English",
   "color": "white",
+  "about": "Begin with 1.c4, control d5 from the side and steer the game your way.",
   "lines": [
    {
     "group": "Symmetrical",
@@ -774,6 +786,7 @@
  {
   "name": "Sicilian Najdorf",
   "color": "black",
+  "about": "Sharp counterplay against 1.e4, built around the flexible move ...a6.",
   "lines": [
    {
     "group": "Open Sicilian",
@@ -810,6 +823,7 @@
  {
   "name": "French",
   "color": "black",
+  "about": "Meet 1.e4 with ...e6, then break down White’s centre with ...c5 and ...f6.",
   "lines": [
    {
     "group": "Advance",
@@ -861,6 +875,7 @@
  {
   "name": "Slav",
   "color": "black",
+  "about": "Support d5 with ...c6 against the Queen’s Gambit while the c8 bishop stays free.",
   "lines": [
    {
     "group": "Main Slav",
@@ -902,6 +917,7 @@
  {
   "name": "Nimzo-Indian",
   "color": "black",
+  "about": "Pin the c3 knight with ...Bb4 and fight for the e4 square.",
   "lines": [
    {
     "group": "Rubinstein 4.e3",

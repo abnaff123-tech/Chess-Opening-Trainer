@@ -1,73 +1,138 @@
-//! Opening list, Learn and Drill panels.
+//! Line list, Learn and Drill panels.
 
-use egui::{RichText, Ui};
-use shakmaty::Color;
+use egui::{
+    Align2, FontId, Rect, RichText, Sense, Stroke, TextFormat, Ui, pos2, text::LayoutJob, vec2,
+};
 
-use super::panels::engine_box;
+use super::{
+    menu,
+    panels::engine_box,
+    theme::{Theme, hex},
+    widgets,
+};
 use crate::app::{App, OpeningView};
 
-fn list(app: &mut App, ui: &mut Ui) {
-    ui.heading("Openings");
+const ROW: f32 = 44.0;
+const GROUP_HEAD: f32 = 40.0;
+
+/// One variation group as a card. Returns the line and whether to drill it.
+fn group_card(
+    app: &App,
+    ui: &mut Ui,
+    opening: usize,
+    lines: std::ops::Range<usize>,
+) -> Option<(usize, bool)> {
+    let theme = app.save.theme;
+    let p = theme.palette();
     let now = crate::now();
-    let progress = &app.save.openings;
-    let due: usize = app
-        .openings
-        .all
-        .iter()
-        .map(|o| (0..o.lines.len()).filter(|&l| progress.is_due(&o.line_key(l), now)).count())
-        .sum();
-    let mut start_due = false;
-    let mut learn = None;
-    let mut drill = None;
-    start_due |= ui.add_enabled(due > 0, egui::Button::new(format!("Review due ({due})"))).clicked();
-    for color in [Color::White, Color::Black] {
-        ui.separator();
-        ui.label(RichText::new(if color == Color::White { "You play White" } else { "You play Black" }).strong());
-        for (o, opening) in app.openings.all.iter().enumerate().filter(|(_, x)| x.color == color) {
-            egui::CollapsingHeader::new(format!("{} ({})", opening.name, opening.lines.len()))
-                .id_salt(o)
-                .show(ui, |ui| {
-                    for (l, line) in opening.lines.iter().enumerate() {
-                        let mark = if progress.is_due(&opening.line_key(l), now) { " (due)" } else { "" };
-                        ui.label(format!("{}: {}{mark}", line.group, line.name));
-                        ui.horizontal(|ui| {
-                            if ui.button("Learn").clicked() {
-                                learn = Some((o, l));
-                            }
-                            if ui.button("Drill").clicked() {
-                                drill = Some((o, l));
-                            }
-                        });
-                    }
-                });
+    let o = &app.openings.all[opening];
+    let height = GROUP_HEAD + ROW * lines.len() as f32 + 12.0;
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
+    if !ui.is_rect_visible(rect) {
+        return None;
+    }
+    menu::frame(ui.painter(), rect, theme, &p, ui.rect_contains_pointer(rect));
+
+    let inner = rect.shrink2(vec2(16.0, 0.0));
+    // Painted, not laid out, so the cursor stays below the whole card.
+    let group = &o.lines[lines.start].group;
+    let group = if theme == Theme::Bleach { group.to_uppercase() } else { group.clone() };
+    let font = FontId::new(16.0, theme.title_font());
+    let at = pos2(inner.left(), rect.top() + GROUP_HEAD / 2.0 + 3.0);
+    ui.painter().text(at, Align2::LEFT_CENTER, group, font, p.ink);
+
+    let mut chosen = None;
+    for (row, l) in lines.enumerate() {
+        let top = rect.top() + GROUP_HEAD + ROW * row as f32;
+        let area = Rect::from_min_size(pos2(inner.left(), top), vec2(inner.width(), ROW));
+        ui.painter().hline(area.x_range(), area.top(), Stroke::new(1.0, p.edge));
+        if ui.rect_contains_pointer(area) {
+            let wash = area.expand2(vec2(6.0, -2.0));
+            ui.painter().rect_filled(wash, widgets::radius(theme), p.accent.gamma_multiply(0.12));
         }
+
+        let drill = Rect::from_min_size(pos2(area.right() - 56.0, area.center().y - 14.0), vec2(56.0, 28.0));
+        let learn = drill.translate(vec2(-62.0, 0.0));
+        if widgets::button_at(ui, learn, ("learn", l), "Learn", theme, &p, true).clicked() {
+            chosen = Some((l, false));
+        }
+        if widgets::button_at(ui, drill, ("drill", l), "Drill", theme, &p, false).clicked() {
+            chosen = Some((l, true));
+        }
+
+        let key = o.line_key(l);
+        let (mark, color) = if app.save.openings.is_due(&key, now) {
+            ("● ", hex(widgets::DUE))
+        } else if app.save.openings.learned.contains(&key) {
+            ("✔ ", p.accent)
+        } else {
+            ("", p.ink)
+        };
+        let mut job = LayoutJob::default();
+        job.append(mark, 0.0, TextFormat::simple(FontId::proportional(13.0), color));
+        job.append(&o.lines[l].name, 0.0, TextFormat::simple(FontId::proportional(13.0), p.ink));
+        job.wrap.max_width = learn.left() - area.left() - 8.0;
+        job.wrap.max_rows = 2;
+        let text = ui.painter().layout_job(job);
+        ui.painter().galley(pos2(area.left(), area.center().y - text.size().y / 2.0), text, p.ink);
     }
-    ui.separator();
-    if ui.button("Clear saved progress").clicked() {
-        app.save.openings = Default::default();
-        app.dirty = true;
+    chosen
+}
+
+fn course(app: &mut App, ui: &mut Ui, opening: usize) {
+    let theme = app.save.theme;
+    let p = theme.palette();
+    let o = &app.openings.all[opening];
+    let mastered = o.mastered(&app.save.openings, crate::now());
+    let total = o.lines.len();
+    ui.label(widgets::title(theme, &p, &o.name, 28.0));
+    ui.label(RichText::new(&o.about).color(p.muted));
+    ui.add_space(4.0);
+    ui.label(RichText::new(format!("{mastered} of {total} lines mastered")).color(p.ink));
+    widgets::progress(ui, mastered as f32 / total as f32, &p);
+    ui.add_space(10.0);
+
+    // Neighbouring lines of one group share a card.
+    let mut groups = Vec::new();
+    let mut start = 0;
+    for chunk in o.lines.chunk_by(|a, b| a.group == b.group) {
+        groups.push(start..start + chunk.len());
+        start += chunk.len();
     }
-    if let Some((o, l)) = learn {
-        app.learn(o, l);
+    let mut chosen = None;
+    ui.spacing_mut().item_spacing.y = 12.0;
+    for lines in groups {
+        chosen = group_card(app, ui, opening, lines).or(chosen);
     }
-    if let Some((o, l)) = drill {
-        app.openings.due_queue.clear();
-        app.drill(o, l);
-    }
-    if start_due {
-        app.start_due();
+    match chosen {
+        Some((l, true)) => {
+            app.openings.due_queue.clear();
+            app.drill(opening, l);
+        }
+        Some((l, false)) => app.learn(opening, l),
+        None => {}
     }
 }
 
-fn learn(app: &mut App, ui: &mut Ui, opening: usize, line: usize) {
+/// Opening name and line, at the top of Learn and Drill.
+fn line_heading(app: &App, ui: &mut Ui, opening: usize, line: usize) {
+    let theme = app.save.theme;
+    let p = theme.palette();
     let o = &app.openings.all[opening];
-    let l = &o.lines[line];
-    ui.heading(&o.name);
-    ui.label(format!("{}: {}", l.group, l.name));
-    if ui.button("Drill this line").clicked() {
+    ui.label(widgets::title(theme, &p, &o.name, 24.0));
+    ui.label(RichText::new(format!("{}: {}", o.lines[line].group, o.lines[line].name)).color(p.accent));
+    ui.add_space(8.0);
+}
+
+fn learn(app: &mut App, ui: &mut Ui, opening: usize, line: usize) {
+    line_heading(app, ui, opening, line);
+    let theme = app.save.theme;
+    if widgets::button(ui, "Drill this line", theme, &theme.palette(), true) {
         app.drill(opening, line);
         return;
     }
+    let o = &app.openings.all[opening];
+    let l = &o.lines[line];
     // Coach: the built-in notes for the moves played so far.
     let mut node = 0;
     let mut notes = Vec::new();
@@ -127,6 +192,7 @@ fn learn(app: &mut App, ui: &mut Ui, opening: usize, line: usize) {
         }
     });
     if let Some(j) = jump {
+        app.openings.learn_reply = None;
         app.game = Default::default();
         for &m in &moves[..j] {
             app.game.play(m);
@@ -151,44 +217,73 @@ fn learn(app: &mut App, ui: &mut Ui, opening: usize, line: usize) {
 fn drill(app: &mut App, ui: &mut Ui) {
     let OpeningView::Drill(d) = &app.openings.view else { return };
     let (opening, line) = (d.opening, d.line);
-    let o = &app.openings.all[opening];
-    ui.heading(format!("Drill: {}", o.name));
-    ui.label(format!("{}: {}", o.lines[line].group, o.lines[line].name));
-    ui.add_space(8.0);
-    ui.label(RichText::new(&app.openings.message).strong());
+    let theme = app.save.theme;
+    let p = theme.palette();
+    line_heading(app, ui, opening, line);
+    ui.label(RichText::new(&app.openings.message).strong().color(p.ink));
+    ui.add_space(4.0);
     if app.openings.finished {
         ui.horizontal(|ui| {
-            if ui.button("Again").clicked() {
+            if widgets::button(ui, "Again", theme, &p, true) {
                 app.drill(opening, line);
             }
-            if !app.openings.due_queue.is_empty() && ui.button("Next due line").clicked() {
+            if !app.openings.due_queue.is_empty() && widgets::button(ui, "Next due line", theme, &p, false) {
                 app.next_due();
             }
         });
     } else {
         ui.horizontal(|ui| {
-            if ui.button("Hint").clicked() {
+            if widgets::button(ui, "Hint", theme, &p, true) {
                 app.drill_help(1);
             }
-            if ui.button("Reveal").clicked() {
+            if widgets::button(ui, "Reveal", theme, &p, false) {
                 app.drill_help(2);
             }
-            if ui.button("Undo").clicked() {
+            if widgets::button(ui, "Undo", theme, &p, false) {
                 app.drill_undo();
             }
         });
     }
 }
 
+/// Each view keeps its own scroll position.
+pub fn scroll_id(app: &App) -> (u8, usize) {
+    match &app.openings.view {
+        OpeningView::List => (0, 0),
+        OpeningView::Course { opening } => (1, *opening),
+        OpeningView::Learn { opening, .. } => (2, *opening),
+        OpeningView::Drill(d) => (3, d.opening),
+    }
+}
+
 pub fn panel(app: &mut App, ui: &mut Ui) {
-    if !matches!(app.openings.view, OpeningView::List) && ui.button("All openings").clicked() {
-        app.openings.view = OpeningView::List;
-        app.openings.due_queue.clear();
-        app.game = Default::default();
-        app.board = Default::default();
+    let theme = app.save.theme;
+    let p = theme.palette();
+    let current = match &app.openings.view {
+        OpeningView::Learn { opening, .. } => Some(*opening),
+        OpeningView::Drill(d) => Some(d.opening),
+        _ => None,
+    };
+    if let Some(n) = app.notice.clone() {
+        ui.colored_label(egui::Color32::LIGHT_RED, n);
+        if ui.small_button("Dismiss").clicked() {
+            app.notice = None;
+        }
+    }
+    let (mut all, mut back) = (false, false);
+    ui.horizontal(|ui| {
+        all = widgets::button(ui, "⬅  All openings", theme, &p, false);
+        back = current.is_some() && widgets::button(ui, "All lines", theme, &p, false);
+    });
+    ui.add_space(8.0);
+    if all {
+        app.all_openings();
+    } else if back && let Some(o) = current {
+        app.course(o);
     }
     match app.openings.view {
-        OpeningView::List => list(app, ui),
+        OpeningView::List => {}
+        OpeningView::Course { opening } => course(app, ui, opening),
         OpeningView::Learn { opening, line } => learn(app, ui, opening, line),
         OpeningView::Drill(_) => drill(app, ui),
     }

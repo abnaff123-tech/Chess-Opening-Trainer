@@ -5,10 +5,10 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize, Debug)]
 pub enum Theme {
+    #[default]
     Default,
     Anime,
     Football,
-    #[default]
     Bleach,
     Winter,
 }
@@ -213,4 +213,17 @@ impl Theme {
         ctx.set_theme(egui::Theme::Dark);
         ctx.set_visuals(v);
     }
+}
+
+/// Flat dark tokens for the game review screen.
+pub mod review_tokens {
+    use egui::Color32;
+    pub const BG: Color32 = Color32::from_rgb(33, 32, 30);
+    pub const CARD: Color32 = Color32::from_rgb(43, 42, 39);
+    pub const BUTTON: Color32 = Color32::from_rgb(58, 56, 53);
+    pub const ACTIVE: Color32 = Color32::from_rgb(76, 74, 70);
+    pub const BORDER: Color32 = Color32::from_rgb(62, 60, 56);
+    pub const TEXT: Color32 = Color32::from_rgb(228, 228, 226);
+    pub const MUTED: Color32 = Color32::from_rgb(154, 152, 148);
+    pub const GREEN: Color32 = Color32::from_rgb(105, 160, 62);
 }

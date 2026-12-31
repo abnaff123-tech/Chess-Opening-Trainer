@@ -1,6 +1,6 @@
 //! Repertoire trees, drilling and the review schedule.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use shakmaty::{Chess, Color, Move, Position};
@@ -13,6 +13,8 @@ const DATA: &str = include_str!("../../assets/openings.json");
 struct RawOpening {
     name: String,
     color: String,
+    #[serde(default)]
+    about: String,
     lines: Vec<RawLine>,
 }
 
@@ -44,11 +46,30 @@ pub struct Line {
 pub struct Opening {
     pub name: String,
     pub color: Color,
+    /// One or two sentences for the opening card.
+    pub about: String,
     pub lines: Vec<Line>,
     pub tree: Tree,
 }
 
 impl Opening {
+    /// The moves every line starts with, at most `max` of them; at least one.
+    pub fn shared_start(&self, max: usize) -> &[Move] {
+        let Some(first) = self.lines.first() else { return &[] };
+        let shared = self.lines.iter().fold(first.moves.len().min(max), |n, l| {
+            first.moves.iter().zip(&l.moves).take(n).take_while(|(a, b)| a == b).count()
+        });
+        &first.moves[..shared.max(1).min(first.moves.len())]
+    }
+
+    /// Lines drilled without a mistake and not waiting for review.
+    pub fn mastered(&self, progress: &OpeningProgress, now: u64) -> usize {
+        (0..self.lines.len())
+            .map(|l| self.line_key(l))
+            .filter(|k| progress.learned.contains(k) && !progress.is_due(k, now))
+            .count()
+    }
+
     pub fn line_key(&self, line: usize) -> String {
         format!("{}/{}/{}", self.name, self.lines[line].group, self.lines[line].name)
     }
@@ -119,7 +140,7 @@ pub fn parse(data: &str) -> Result<Vec<Opening>, String> {
                 }
                 lines.push(Line { group: l.group.clone(), name: l.name.clone(), moves });
             }
-            Ok(Opening { name: o.name, color, lines, tree })
+            Ok(Opening { name: o.name, color, about: o.about, lines, tree })
         })
         .collect()
 }
@@ -159,6 +180,8 @@ pub struct Card {
 #[serde(default)]
 pub struct OpeningProgress {
     pub queue: BTreeMap<String, Card>,
+    /// Lines that have been drilled without a mistake at least once.
+    pub learned: BTreeSet<String>,
 }
 
 impl OpeningProgress {
@@ -168,6 +191,7 @@ impl OpeningProgress {
 
     /// A clean run of a due line pushes it out, up to every 30 days.
     pub fn clean(&mut self, key: &str, now: u64) {
+        self.learned.insert(key.to_string());
         let Some(card) = self.queue.get_mut(key) else { return };
         if card.due > now {
             return;

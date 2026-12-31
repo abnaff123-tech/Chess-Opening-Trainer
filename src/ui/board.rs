@@ -1,12 +1,13 @@
 //! The board, drawn with egui's painter.
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
-use shakmaty::{Chess, Color, File, Piece, Position, Rank, Role, Square};
+use shakmaty::{Board, Chess, Color, File, Piece, Position, Rank, Role, Square};
 
 use super::theme::{Palette, hex};
 use crate::{
     chess::{find_move, is_promotion},
     review::math::Label,
+    sound::Cue,
 };
 
 #[derive(Default)]
@@ -15,6 +16,73 @@ pub struct BoardState {
     pub selected: Option<Square>,
     pub promotion: Option<(Square, Square)>,
     dragging: Option<Square>,
+    /// Pieces as last drawn, to spot what moved.
+    shown: Option<Board>,
+    slide: Option<Slide>,
+    /// A dragged piece is already in place, so it does not slide again.
+    dropped: Option<(Square, Square)>,
+    /// Sound for the app to play after drawing.
+    pub cue: Option<Cue>,
+}
+
+const SLIDE_SECONDS: f64 = 0.18;
+
+struct Slide {
+    start: f64,
+    change: Change,
+}
+
+/// The difference between two positions that are about one move apart.
+struct Change {
+    moves: Vec<(Square, Square, Piece)>,
+    /// Captured pieces, still drawn until the capturing piece arrives.
+    taken: Vec<(Square, Piece)>,
+}
+
+/// `None` if nothing moved or the board jumped to an unrelated position.
+fn diff(old: &Board, new: &Board) -> Option<Change> {
+    let changed = |s: &Square| old.piece_at(*s) != new.piece_at(*s);
+    let mut left: Vec<(Square, Piece)> =
+        Square::ALL.into_iter().filter(changed).filter_map(|s| Some((s, old.piece_at(s)?))).collect();
+    let arrived: Vec<(Square, Piece)> =
+        Square::ALL.into_iter().filter(changed).filter_map(|s| Some((s, new.piece_at(s)?))).collect();
+    if arrived.len() > 2 {
+        return None;
+    }
+    let mut moves = Vec::new();
+    for &(to, piece) in &arrived {
+        // The same piece, or else a pawn promoting (or a promotion being undone).
+        let source = left.iter().position(|&(_, p)| p == piece).or_else(|| {
+            left.iter().position(|&(_, p)| p.color == piece.color && (p.role == Role::Pawn || piece.role == Role::Pawn))
+        });
+        if let Some(i) = source {
+            moves.push((left.remove(i).0, to, piece));
+        }
+    }
+    if moves.is_empty() {
+        return None;
+    }
+    // Whatever disappeared, including the pawn taken en passant.
+    let mut taken = left;
+    for &(_, to, piece) in &moves {
+        if let Some(victim) = old.piece_at(to)
+            && victim.color != piece.color
+            && !taken.iter().any(|&(s, _)| s == to)
+        {
+            taken.push((to, victim));
+        }
+    }
+    Some(Change { moves, taken })
+}
+
+fn cue_for(old: &Board, pos: &Chess) -> Cue {
+    if pos.is_checkmate() {
+        Cue::Checkmate
+    } else if pos.board().occupied().count() < old.occupied().count() {
+        Cue::Capture
+    } else {
+        Cue::Move
+    }
 }
 
 pub struct Arrow {
@@ -134,12 +202,51 @@ pub fn show(
     }
 
     let pointer = response.interact_pointer_pos();
+
+    // Start a slide and pick a sound when the position changes.
+    let now = ui.input(|i| i.time);
+    if state.shown.as_ref() != Some(scene.pos.board()) {
+        state.slide = None;
+        if let Some(old) = &state.shown
+            && let Some(mut change) = diff(old, scene.pos.board())
+        {
+            state.cue = Some(cue_for(old, scene.pos));
+            if let Some(dropped) = state.dropped.take() {
+                change.moves.retain(|&(from, to, _)| (from, to) != dropped);
+            }
+            if !change.moves.is_empty() {
+                state.slide = Some(Slide { start: now, change });
+            }
+        }
+        state.shown = Some(scene.pos.board().clone());
+    }
+    if state.slide.as_ref().is_some_and(|s| now - s.start >= SLIDE_SECONDS) {
+        state.slide = None;
+    }
+
+    let slide = state.slide.as_ref();
     for square in Square::ALL {
         if let Some(piece) = scene.pos.board().piece_at(square)
             && state.dragging != Some(square)
+            && !slide.is_some_and(|s| s.change.moves.iter().any(|m| m.1 == square))
         {
             piece_image(piece).paint_at(ui, rect_of(square));
         }
+    }
+    if let Some(s) = slide {
+        let t = ((now - s.start) / SLIDE_SECONDS).clamp(0.0, 1.0) as f32;
+        let eased = t * t * (3.0 - 2.0 * t);
+        for &(square, piece) in &s.change.taken {
+            // A square refilled by an undo already shows its new piece.
+            if scene.pos.board().piece_at(square).is_none() || s.change.moves.iter().any(|m| m.1 == square) {
+                piece_image(piece).paint_at(ui, rect_of(square));
+            }
+        }
+        for &(from, to, piece) in &s.change.moves {
+            let (a, b) = (rect_of(from), rect_of(to));
+            piece_image(piece).paint_at(ui, a.translate((b.min - a.min) * eased));
+        }
+        ui.ctx().request_repaint();
     }
 
     // Legal destinations of the selected piece.
@@ -206,6 +313,7 @@ pub fn show(
             && let Some(to) = under
             && attempt(state, from, to)
         {
+            state.dropped = Some((from, to));
             state.selected = None;
         }
         if response.clicked()
@@ -255,6 +363,25 @@ pub fn show(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn change(fen: &str, uci: &str) -> (Change, Cue) {
+        let old = crate::chess::parse_fen(fen).unwrap();
+        let mut new = old.clone();
+        new.play_unchecked(crate::chess::uci_move(&old, uci).unwrap());
+        (diff(old.board(), new.board()).unwrap(), cue_for(old.board(), &new))
+    }
+
+    #[test]
+    fn moves_are_recognised_with_the_right_sound() {
+        let (castle, cue) = change("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1");
+        assert_eq!((castle.moves.len(), cue), (2, Cue::Move));
+        let (en_passant, cue) = change("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6");
+        assert_eq!((en_passant.taken[0].0, cue), (Square::D5, Cue::Capture));
+        let (promotion, _) = change("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q");
+        assert_eq!((promotion.moves[0].0, promotion.moves[0].1), (Square::A7, Square::A8));
+        let (_, cue) = change("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8");
+        assert_eq!(cue, Cue::Checkmate);
+    }
 
     #[test]
     fn screen_cells_map_back_to_squares() {
