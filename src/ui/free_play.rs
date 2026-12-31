@@ -1,16 +1,19 @@
 //! Free play sidebar: header, navigation, engine and database, explorer.
+//! Learn shares the last two.
 
 use egui::{CursorIcon, FontId, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
 use shakmaty::{Color, Position};
 
 use super::{
-    explorer, menu,
+    explorer,
+    icons::{self, Icon},
+    menu,
     panels::{move_list, score_text},
     theme::{Palette, Theme},
     widgets,
 };
 use crate::{
-    app::{App, DbSource},
+    app::{App, DbSource, Mode},
     chess::{san_of, uci_move},
     engine::profile::Profile,
 };
@@ -60,7 +63,12 @@ fn navigation(app: &mut App, ui: &mut Ui, theme: Theme, p: &Palette) {
     let corner = widgets::radius(theme);
     ui.painter().rect_filled(bar, corner, p.panel);
     let width = bar.width() / 4.0;
-    let buttons = [("⏮", "First move"), ("◀", "Back"), ("▶", "Forward"), ("⏭", "Last move")];
+    let buttons = [
+        (Icon::First, "First move"),
+        (Icon::Back, "Back"),
+        (Icon::Forward, "Forward"),
+        (Icon::Last, "Last move"),
+    ];
     for (i, (icon, tip)) in buttons.into_iter().enumerate() {
         let part = Rect::from_min_size(pos2(bar.left() + width * i as f32, bar.top()), vec2(width, bar.height()));
         let response = ui
@@ -73,7 +81,7 @@ fn navigation(app: &mut App, ui: &mut Ui, theme: Theme, p: &Palette) {
             ui.painter().vline(part.left(), part.y_range().shrink(8.0), Stroke::new(1.0, p.edge));
         }
         let ink = if response.hovered() { p.accent } else { p.ink };
-        ui.painter().text(part.center(), egui::Align2::CENTER_CENTER, icon, FontId::proportional(16.0), ink);
+        icons::paint(ui.painter(), part.center(), icon, ink, 0.85);
         if response.on_hover_text(tip).clicked() {
             match i {
                 0 => app.game.cursor = 0,
@@ -175,7 +183,9 @@ fn database(app: &mut App, ui: &mut Ui, theme: Theme, p: &Palette) {
         }
         _ if app.db.token_saved && app.db.editing.is_none() => {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("✔ API key saved ·").size(12.0).color(p.muted));
+                let (mark, _) = ui.allocate_exact_size(vec2(12.0, 14.0), Sense::hover());
+                icons::paint(ui.painter(), mark.center(), Icon::Check, p.accent, 0.7);
+                ui.label(RichText::new("API key saved ·").size(12.0).color(p.muted));
                 if ui.link(RichText::new("Edit").size(12.0)).clicked() {
                     app.db.editing = Some(app.db.token.clone());
                 }
@@ -214,10 +224,8 @@ fn database(app: &mut App, ui: &mut Ui, theme: Theme, p: &Palette) {
     }
 }
 
-pub fn panel(app: &mut App, ui: &mut Ui) {
-    let theme = app.save.theme;
-    let p = theme.palette();
-    // Drop-downs and text boxes take the theme's shape and accent.
+/// Drop-downs and text boxes take the theme's shape and accent.
+fn style(ui: &mut Ui, theme: Theme, p: &Palette) {
     let visuals = ui.visuals_mut();
     for w in [&mut visuals.widgets.inactive, &mut visuals.widgets.hovered, &mut visuals.widgets.open] {
         w.corner_radius = widgets::radius(theme);
@@ -225,6 +233,38 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
     visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, p.accent.gamma_multiply(0.5));
     ui.spacing_mut().interact_size.y = 28.0;
     ui.spacing_mut().item_spacing.y = 10.0;
+}
+
+/// The engine and database card with the explorer below it; also used by Learn.
+pub(super) fn analysis(app: &mut App, ui: &mut Ui, theme: Theme, p: &Palette) {
+    style(ui, theme, p);
+    card(ui, theme, p, |ui| {
+        engine(app, ui, p);
+        database(app, ui, theme, p);
+    });
+    // The explorer takes the rest of the column.
+    let height = (ui.available_height() - 32.0).max(180.0);
+    let mut chosen = None;
+    card(ui, theme, p, |ui| {
+        egui::ScrollArea::vertical()
+            .id_salt("explorer")
+            .max_height(height)
+            .min_scrolled_height(height)
+            .auto_shrink([false, false])
+            .show(ui, |ui| chosen = explorer::table(app, ui, theme, p));
+    });
+    if let Some(m) = chosen.and_then(|san| crate::chess::san_move(app.game.pos(), &san)) {
+        match app.mode {
+            Mode::Openings => app.learn_move(m),
+            _ => app.play(m),
+        }
+    }
+}
+
+pub fn panel(app: &mut App, ui: &mut Ui) {
+    let theme = app.save.theme;
+    let p = theme.palette();
+    style(ui, theme, &p);
 
     if let Some(n) = app.notice.clone() {
         ui.colored_label(egui::Color32::LIGHT_RED, n);
@@ -234,22 +274,5 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
     }
     card(ui, theme, &p, |ui| header(app, ui, theme, &p));
     navigation(app, ui, theme, &p);
-    card(ui, theme, &p, |ui| {
-        engine(app, ui, &p);
-        database(app, ui, theme, &p);
-    });
-    // The explorer takes the rest of the column.
-    let height = (ui.available_height() - 32.0).max(180.0);
-    let mut chosen = None;
-    card(ui, theme, &p, |ui| {
-        egui::ScrollArea::vertical()
-            .id_salt("explorer")
-            .max_height(height)
-            .min_scrolled_height(height)
-            .auto_shrink([false, false])
-            .show(ui, |ui| chosen = explorer::table(app, ui, theme, &p));
-    });
-    if let Some(m) = chosen.and_then(|san| crate::chess::san_move(app.game.pos(), &san)) {
-        app.play(m);
-    }
+    analysis(app, ui, theme, &p);
 }

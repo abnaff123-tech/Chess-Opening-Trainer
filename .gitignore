@@ -2,3 +2,6 @@
 /bin
 /dist
 /third_party
+/sounds
+/release
+/*.zip

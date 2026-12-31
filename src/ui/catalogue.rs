@@ -8,6 +8,7 @@ use shakmaty::{Chess, Color, Position, Square};
 
 use super::{
     board::piece_image,
+    icons::{self, Icon},
     menu,
     theme::{Palette, Theme, hex},
 };
@@ -100,7 +101,9 @@ fn card(ui: &mut Ui, theme: Theme, rect: Rect, o: &Opening, mastered: usize, due
 
     let start = if hot { p.accent } else { p.ink };
     let at = pos2(left, rect.bottom() - 12.0);
-    painter.text(at, Align2::LEFT_BOTTOM, "Start learning  ➡", FontId::proportional(14.0), start);
+    let drawn = painter.text(at, Align2::LEFT_BOTTOM, "Start learning", FontId::proportional(14.0), start);
+    let arrow = pos2(drawn.right() + 14.0, drawn.center().y);
+    icons::paint(&painter, arrow, Icon::ArrowRight, start, 0.75);
     response.clicked()
 }
 

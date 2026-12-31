@@ -5,13 +5,15 @@ use shakmaty::{Board, Chess, Color, File, Piece, Position, Rank, Role, Square};
 
 use super::theme::{Palette, hex};
 use crate::{
+    sound::Cue,
     chess::{find_move, is_promotion},
     review::math::Label,
-    sound::Cue,
 };
 
 #[derive(Default)]
 pub struct BoardState {
+    /// The sound for the change just drawn, taken by the app.
+    pub cue: Option<Cue>,
     pub flipped: bool,
     pub selected: Option<Square>,
     pub promotion: Option<(Square, Square)>,
@@ -21,8 +23,6 @@ pub struct BoardState {
     slide: Option<Slide>,
     /// A dragged piece is already in place, so it does not slide again.
     dropped: Option<(Square, Square)>,
-    /// Sound for the app to play after drawing.
-    pub cue: Option<Cue>,
 }
 
 const SLIDE_SECONDS: f64 = 0.18;
@@ -76,8 +76,8 @@ fn diff(old: &Board, new: &Board) -> Option<Change> {
 }
 
 fn cue_for(old: &Board, pos: &Chess) -> Cue {
-    if pos.is_checkmate() {
-        Cue::Checkmate
+    if pos.is_game_over() {
+        Cue::GameEnd
     } else if pos.board().occupied().count() < old.occupied().count() {
         Cue::Capture
     } else {
@@ -93,6 +93,8 @@ pub struct Arrow {
 
 pub const ORANGE: Color32 = Color32::from_rgba_premultiplied(190, 110, 20, 200);
 pub const BLUE: Color32 = Color32::from_rgba_premultiplied(30, 90, 170, 190);
+/// The engine's other candidates; its best move is orange.
+pub const OTHER: Color32 = Color32::from_rgba_premultiplied(20, 60, 110, 125);
 
 pub struct Scene<'a> {
     pub pos: &'a Chess,
@@ -364,23 +366,34 @@ pub fn show(
 mod tests {
     use super::*;
 
-    fn change(fen: &str, uci: &str) -> (Change, Cue) {
+    fn change(fen: &str, uci: &str) -> Change {
         let old = crate::chess::parse_fen(fen).unwrap();
         let mut new = old.clone();
         new.play_unchecked(crate::chess::uci_move(&old, uci).unwrap());
-        (diff(old.board(), new.board()).unwrap(), cue_for(old.board(), &new))
+        diff(old.board(), new.board()).unwrap()
     }
 
     #[test]
-    fn moves_are_recognised_with_the_right_sound() {
-        let (castle, cue) = change("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1");
-        assert_eq!((castle.moves.len(), cue), (2, Cue::Move));
-        let (en_passant, cue) = change("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6");
-        assert_eq!((en_passant.taken[0].0, cue), (Square::D5, Cue::Capture));
-        let (promotion, _) = change("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q");
+    fn moves_are_recognised_for_sliding() {
+        let castle = change("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1");
+        assert_eq!(castle.moves.len(), 2);
+        let en_passant = change("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6");
+        assert_eq!(en_passant.taken[0].0, Square::D5);
+        let promotion = change("4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q");
         assert_eq!((promotion.moves[0].0, promotion.moves[0].1), (Square::A7, Square::A8));
-        let (_, cue) = change("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8");
-        assert_eq!(cue, Cue::Checkmate);
+    }
+
+    #[test]
+    fn moves_get_the_right_sound() {
+        let cue = |fen: &str, uci: &str| {
+            let old = crate::chess::parse_fen(fen).unwrap();
+            let mut new = old.clone();
+            new.play_unchecked(crate::chess::uci_move(&old, uci).unwrap());
+            cue_for(old.board(), &new)
+        };
+        assert_eq!(cue("4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1"), Cue::Move);
+        assert_eq!(cue("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "e5d6"), Cue::Capture);
+        assert_eq!(cue("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8"), Cue::GameEnd);
     }
 
     #[test]

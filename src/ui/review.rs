@@ -7,7 +7,10 @@ use egui::{
 use shakmaty::{Color, Piece, Position, Role};
 
 use super::board::piece_image;
-use super::panels::{engine_box, move_list};
+use super::{
+    icons::{self, Icon},
+    panels::{engine_box, move_list},
+};
 use super::theme::review_tokens::*;
 use crate::{
     app::App,
@@ -331,49 +334,10 @@ fn move_table(ui: &mut Ui, review: &Review, cursor: usize, follow: bool) -> Opti
     jump
 }
 
-#[derive(Clone, Copy)]
-enum Icon {
-    First,
-    Back,
-    Play,
-    Pause,
-    Forward,
-    Last,
-}
-
 /// A button with a drawn icon, so that it looks the same with every font.
 fn icon_button(ui: &mut Ui, icon: Icon, width: f32) -> bool {
     let response = ui.add_sized([width, 32.0], egui::Button::new(""));
-    let (p, c) = (ui.painter(), response.rect.center());
-    let white = Color32::from_gray(230);
-    let pen = Stroke::new(3.0, white);
-    let line = |a: (f32, f32), b: (f32, f32)| p.line_segment([c + vec2(a.0, a.1), c + vec2(b.0, b.1)], pen);
-    // `dir` is -1 for an arrow head that points left and 1 for right.
-    let chevron = |x: f32, dir: f32| {
-        line((x - 3.5 * dir, -7.0), (x + 3.5 * dir, 0.0));
-        line((x + 3.5 * dir, 0.0), (x - 3.5 * dir, 7.0));
-    };
-    match icon {
-        Icon::First => {
-            line((-6.0, -7.0), (-6.0, 7.0));
-            chevron(3.0, -1.0);
-        }
-        Icon::Back => chevron(0.0, -1.0),
-        Icon::Forward => chevron(0.0, 1.0),
-        Icon::Last => {
-            chevron(-3.0, 1.0);
-            line((6.0, -7.0), (6.0, 7.0));
-        }
-        Icon::Play => {
-            let points = vec![c + vec2(-5.0, -8.0), c + vec2(8.0, 0.0), c + vec2(-5.0, 8.0)];
-            p.add(Shape::convex_polygon(points, white, Stroke::NONE));
-        }
-        Icon::Pause => {
-            for x in [-5.0, 5.0] {
-                p.rect_filled(Rect::from_center_size(c + vec2(x, 0.0), vec2(5.0, 16.0)), 1.0, white);
-            }
-        }
-    }
+    icons::paint(ui.painter(), response.rect.center(), icon, Color32::from_gray(230), 1.0);
     response.clicked()
 }
 

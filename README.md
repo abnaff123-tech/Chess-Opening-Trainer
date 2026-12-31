@@ -7,8 +7,6 @@ A native Rust desktop app (egui) that drives the C++ Stockfish 19 engine over UC
 1. Install the tools once. `winget` comes with "App Installer" from the Microsoft Store.
 
    ```powershell
-   winget install Git.Git
-   winget install MSYS2.MSYS2
    winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
    winget install Rustlang.Rustup
    ```
@@ -20,16 +18,31 @@ A native Rust desktop app (egui) that drives the C++ Stockfish 19 engine over UC
    powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
    ```
 
-The first run downloads Stockfish and its network (about 100 MB) and compiles both
-programs, so expect it to take a while. The result is in `dist\`. Keep
-`stockfish.exe` next to the app.
+The first run downloads the official Stockfish 19 program (about 80 MB) and compiles
+the app. The result is in `dist\`. Keep `stockfish.exe` next to the app.
+
+If you use `cargo run` instead, fetch the engine once with
+`scripts\get-stockfish.ps1`.
 
 The Windows script has not been run on Windows. If it stops, the last lines of its
 output show which step failed.
 
-## Build on Linux
+## Sounds
 
-Sound needs the ALSA headers (Debian/Ubuntu: `sudo apt install libasound2-dev pkg-config`).
+The app plays Lichess's standard move sounds. They are not included: each copy
+downloads them into `sounds/` the first time it runs. Lichess does not publish them
+under a free licence, so do not pack that folder into a release. Offline, the app is
+silent until a later start.
+
+## Release for Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\make-release.ps1
+```
+
+This builds the app and writes a zip that users only need to unzip and run.
+
+## Build on Linux
 
 ```bash
 git clone --branch sf_19 --depth 1 https://github.com/official-stockfish/Stockfish third_party/Stockfish
@@ -37,6 +50,8 @@ make -C third_party/Stockfish/src -j profile-build ARCH=x86-64-universal
 mkdir -p bin && cp third_party/Stockfish/src/stockfish bin/
 cargo run --release
 ```
+
+Sound needs the ALSA headers (Debian/Ubuntu: `sudo apt install libasound2-dev pkg-config`).
 
 With GCC older than 15, install `hexdump` (package `bsdextrautils`) first. Without
 it the build succeeds but the engine has no network. Check with `bin/stockfish bench 16 1 4`.

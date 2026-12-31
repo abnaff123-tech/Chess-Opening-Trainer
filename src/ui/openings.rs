@@ -5,8 +5,9 @@ use egui::{
 };
 
 use super::{
+    free_play,
+    icons::{self, Icon},
     menu,
-    panels::engine_box,
     theme::{Theme, hex},
     widgets,
 };
@@ -60,21 +61,24 @@ fn group_card(
             chosen = Some((l, true));
         }
 
+        // A drawn dot for a line due for review, a check for a learned one.
         let key = o.line_key(l);
-        let (mark, color) = if app.save.openings.is_due(&key, now) {
-            ("● ", hex(widgets::DUE))
+        let mark = pos2(area.left() + 6.0, area.center().y);
+        let indent = if app.save.openings.is_due(&key, now) {
+            ui.painter().circle_filled(mark, 4.0, hex(widgets::DUE));
+            18.0
         } else if app.save.openings.learned.contains(&key) {
-            ("✔ ", p.accent)
+            icons::paint(ui.painter(), mark, Icon::Check, p.accent, 0.75);
+            18.0
         } else {
-            ("", p.ink)
+            0.0
         };
         let mut job = LayoutJob::default();
-        job.append(mark, 0.0, TextFormat::simple(FontId::proportional(13.0), color));
         job.append(&o.lines[l].name, 0.0, TextFormat::simple(FontId::proportional(13.0), p.ink));
-        job.wrap.max_width = learn.left() - area.left() - 8.0;
+        job.wrap.max_width = learn.left() - area.left() - indent - 8.0;
         job.wrap.max_rows = 2;
         let text = ui.painter().layout_job(job);
-        ui.painter().galley(pos2(area.left(), area.center().y - text.size().y / 2.0), text, p.ink);
+        ui.painter().galley(pos2(area.left() + indent, area.center().y - text.size().y / 2.0), text, p.ink);
     }
     chosen
 }
@@ -184,10 +188,11 @@ fn learn(app: &mut App, ui: &mut Ui, opening: usize, line: usize) {
 
     let moves = l.moves.clone();
     ui.horizontal(|ui| {
-        if ui.button("<").clicked() {
+        let p = theme.palette();
+        if widgets::icon_button(ui, Icon::Back, "Back", theme, &p) {
             app.game.back();
         }
-        if ui.button(">").clicked() {
+        if widgets::icon_button(ui, Icon::Forward, "Forward", theme, &p) {
             app.learn_forward();
         }
     });
@@ -211,7 +216,7 @@ fn learn(app: &mut App, ui: &mut Ui, opening: usize, line: usize) {
             });
         });
     }
-    engine_box(app, ui);
+    free_play::analysis(app, ui, theme, &theme.palette());
 }
 
 fn drill(app: &mut App, ui: &mut Ui) {
@@ -272,7 +277,7 @@ pub fn panel(app: &mut App, ui: &mut Ui) {
     }
     let (mut all, mut back) = (false, false);
     ui.horizontal(|ui| {
-        all = widgets::button(ui, "⬅  All openings", theme, &p, false);
+        all = widgets::labelled_icon_button(ui, Icon::ArrowLeft, "All openings", theme, &p);
         back = current.is_some() && widgets::button(ui, "All lines", theme, &p, false);
     });
     ui.add_space(8.0);

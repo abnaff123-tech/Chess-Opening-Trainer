@@ -1,10 +1,12 @@
 //! Window layout, menu and keyboard.
 
 mod background;
+mod bot;
 mod catalogue;
 mod course;
 mod explorer;
 mod free_play;
+mod icons;
 pub mod board;
 mod menu;
 mod openings;
@@ -18,7 +20,7 @@ use egui::{Frame, Key, Margin, RichText};
 use shakmaty::{Color, Position};
 
 use crate::app::{App, Mode, OpeningView};
-use board::{Arrow, BLUE, ORANGE, Scene};
+use board::{Arrow, BLUE, ORANGE, OTHER, Scene};
 
 pub const NO_ENGINE: &str = "Stockfish was not found next to the app or in bin/. See the README.";
 
@@ -41,12 +43,16 @@ pub fn keyboard(app: &mut App, ctx: &egui::Context) {
     match app.mode {
         Mode::Menu => {
             if pressed(Key::ArrowDown) {
+                app.menu_keyboard = true;
                 app.menu_index = (app.menu_index + 1) % menu::len(app);
             }
             if pressed(Key::ArrowUp) {
+                app.menu_keyboard = true;
                 app.menu_index = (app.menu_index + menu::len(app) - 1) % menu::len(app);
             }
-            if pressed(Key::Enter) {
+            // Only what is visibly selected can be chosen with Enter.
+            if pressed(Key::Enter) && !std::mem::replace(&mut app.menu_keyboard, true) {
+            } else if pressed(Key::Enter) {
                 menu::choose(app, ctx, app.menu_index);
             }
         }
@@ -90,6 +96,17 @@ fn scene_arrows(app: &App) -> (Vec<Arrow>, Option<shakmaty::Square>) {
     let arrow = |m: shakmaty::Move, color| {
         m.from().map(|from| Arrow { from, to: crate::chess::target_square(m), color })
     };
+    // Free play shows the first move of each engine line while the engine is on.
+    if app.mode == Mode::FreePlay
+        && app.analysis.on
+        && app.analysis.key == Some((crate::chess::key_of(app.game.pos()), app.game.cursor))
+    {
+        // The best move is drawn last, on top of the others.
+        for (i, line) in app.analysis.lines.iter().enumerate().rev() {
+            let first = line.pv.first().and_then(|uci| crate::chess::uci_move(app.game.pos(), uci));
+            arrows.extend(first.and_then(|m| arrow(m, if i == 0 { ORANGE } else { OTHER })));
+        }
+    }
     if app.mode != Mode::Openings {
         return (arrows, hint);
     }
@@ -242,7 +259,6 @@ fn play_board(app: &mut App, ui: &mut egui::Ui) {
 
 pub fn draw(app: &mut App, ui: &mut egui::Ui) {
     let theme = app.save.theme;
-    let palette = theme.palette();
     background::draw(ui, theme, app.mode == Mode::Menu);
     // The low-end profile drops most of the animation.
     background::decorations(ui, theme, app.settings.review_depth <= 14);
@@ -271,39 +287,24 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui) {
         egui::CentralPanel::default().frame(clear).show(ui, |ui| course::layout(app, ui, (5, 0), pass_play::panel));
         return;
     }
+    if app.mode == Mode::Bot {
+        egui::CentralPanel::default().frame(clear).show(ui, |ui| course::layout(app, ui, (6, 0), bot::panel));
+        return;
+    }
+    // Only Review is left.
     // A window taller than the monitor would hide the bottom controls.
     let screen = ui.ctx().content_rect();
     let monitor = ui.ctx().input(|i| i.viewport().monitor_size);
     if monitor.is_some_and(|m| screen.height() > m.y) {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(true));
     }
-    let reviewing = app.mode == Mode::Review;
-    let width = if reviewing {
-        (screen.width() * 0.28).clamp(320.0, 440.0)
-    } else {
-        (ui.available_width() * 0.34).clamp(290.0, 420.0)
-    };
-    let fill = if reviewing { theme::review_tokens::BG } else { palette.panel };
-    let side = Frame::new().fill(fill).inner_margin(Margin::same(10));
+    let width = (screen.width() * 0.28).clamp(320.0, 440.0);
+    let side = Frame::new().fill(theme::review_tokens::BG).inner_margin(Margin::same(10));
     egui::Panel::right("side").frame(side).resizable(false).exact_size(width).show(ui, |ui| {
-        if reviewing {
-            if let Some(n) = app.notice.clone() {
-                ui.colored_label(egui::Color32::LIGHT_RED, n);
-            }
-            return review::panel(app, ui);
+        if let Some(n) = app.notice.clone() {
+            ui.colored_label(egui::Color32::LIGHT_RED, n);
         }
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            if let Some(n) = app.notice.clone() {
-                ui.colored_label(egui::Color32::LIGHT_RED, n);
-                if ui.small_button("Dismiss").clicked() {
-                    app.notice = None;
-                }
-            }
-            match app.mode {
-                Mode::Bot => panels::bot(app, ui),
-                _ => {}
-            }
-        });
+        review::panel(app, ui);
     });
     egui::CentralPanel::default().frame(clear).show(ui, |ui| board_area(app, ui));
 }

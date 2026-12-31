@@ -2,10 +2,13 @@
 
 use egui::{
     Align2, Color32, CornerRadius, CursorIcon, FontId, Rect, Response, RichText, Sense, Stroke,
-    StrokeKind, Ui, vec2,
+    StrokeKind, Ui, pos2, vec2,
 };
 
-use super::theme::{Palette, Theme, hex};
+use super::{
+    icons::{self, Icon},
+    theme::{Palette, Theme, hex},
+};
 
 pub const DUE: u32 = 0xffb347ff;
 
@@ -68,4 +71,23 @@ pub fn pill(ui: &mut Ui, text: &str, fill: Color32, ink: Color32, border: Color3
     ui.painter().rect(rect, 10.0, fill, Stroke::new(1.0, border), StrokeKind::Inside);
     let at = rect.center() - galley.size() / 2.0;
     ui.painter().galley(at, galley, ink);
+}
+
+/// An outlined button holding only an icon.
+pub fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, theme: Theme, p: &Palette) -> bool {
+    let (rect, _) = ui.allocate_exact_size(vec2(52.0, 32.0), Sense::hover());
+    let response = button_at(ui, rect, tip, "", theme, p, false);
+    icons::paint(ui.painter(), rect.center(), icon, p.ink, 0.8);
+    response.on_hover_text(tip).clicked()
+}
+
+/// An outlined button with an icon before its label.
+pub fn labelled_icon_button(ui: &mut Ui, icon: Icon, label: &str, theme: Theme, p: &Palette) -> bool {
+    let text = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(13.0), p.ink);
+    let (rect, _) = ui.allocate_exact_size(vec2(text.size().x + 48.0, 32.0), Sense::hover());
+    let response = button_at(ui, rect, label, "", theme, p, false);
+    icons::paint(ui.painter(), pos2(rect.left() + 18.0, rect.center().y), icon, p.ink, 0.75);
+    let at = pos2(rect.left() + 32.0, rect.center().y - text.size().y / 2.0);
+    ui.painter().galley(at, text, p.ink);
+    response.clicked()
 }

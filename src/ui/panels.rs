@@ -1,10 +1,10 @@
-//! The bot side panel, the move list and the engine box.
+//! The move list, and the engine box used by Review.
 
 use egui::{RichText, Ui};
 use shakmaty::{Color, Position};
 
 use crate::{
-    app::{App, BotColor, DbSource},
+    app::{App, DbSource},
     chess::{san_of, uci_move},
     engine::profile::Profile,
     review::math::Score,
@@ -145,40 +145,4 @@ fn database(app: &mut App, ui: &mut Ui) {
             _ => app.play(m),
         }
     }
-}
-
-pub fn bot(app: &mut App, ui: &mut Ui) {
-    ui.heading("Play bot");
-    let mut elo = app.save.bot_elo.unwrap_or(1200);
-    if ui.add(egui::Slider::new(&mut elo, 400..=3200).text("Elo").step_by(50.0)).changed() {
-        app.save.bot_elo = Some(elo);
-        app.dirty = true;
-    }
-    ui.horizontal(|ui| {
-        ui.label("You play");
-        ui.selectable_value(&mut app.bot.color_choice, BotColor::White, "White");
-        ui.selectable_value(&mut app.bot.color_choice, BotColor::Black, "Black");
-        ui.selectable_value(&mut app.bot.color_choice, BotColor::Random, "Random");
-    });
-    ui.horizontal(|ui| {
-        if ui.button("New game").clicked() {
-            app.start_bot_game();
-        }
-        if ui.add_enabled(app.bot.active && app.game.cursor > 0, egui::Button::new("Undo")).clicked() {
-            app.undo_bot();
-        }
-    });
-    if !app.bot.active {
-        ui.weak("Press New game to start.");
-    } else if app.bot.waiting.is_some() {
-        ui.weak("The bot is thinking...");
-    }
-    if let Some(e) = app.bot.error.clone() {
-        ui.colored_label(egui::Color32::LIGHT_RED, e);
-        if ui.button("Try again").clicked() {
-            app.bot.error = None;
-        }
-    }
-    ui.separator();
-    move_list(app, ui);
 }

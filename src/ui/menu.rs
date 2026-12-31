@@ -55,6 +55,8 @@ struct Card<'a> {
     title: &'a str,
     subtitle: &'a str,
     selected: bool,
+    /// The arrow keys are in use, so hovering does not light a second card.
+    keyboard: bool,
 }
 
 /// The card shape of each theme, shared with the opening cards.
@@ -101,7 +103,7 @@ fn card(ui: &mut Ui, theme: Theme, p: &Palette, c: Card<'_>, compact: bool) -> b
     let bleach = theme == Theme::Bleach;
     let height = if compact { 54.0 } else { 68.0 };
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
-    let hot = c.selected || response.hovered();
+    let hot = c.selected || (!c.keyboard && response.hovered());
     let painter = ui.painter().clone();
     frame(&painter, rect, theme, p, hot);
 
@@ -174,6 +176,11 @@ pub fn show(app: &mut App, ui: &mut Ui) {
         area.center().x - width / 2.0
     };
     let compact = area.height() < 820.0;
+    // Using the mouse drops the keyboard highlight.
+    if ctx.input(|i| i.pointer.delta() != Vec2::ZERO || i.pointer.any_pressed()) {
+        app.menu_keyboard = false;
+    }
+    let keyboard = app.menu_keyboard;
     let column = Rect::from_min_max(pos2(left, area.top()), pos2(left + width, area.bottom()));
     let mut picked = None;
     ui.scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
@@ -189,7 +196,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         icon: Some(t.icon("badge")),
                         title: t.name(),
                         subtitle: t.description(),
-                        selected: app.menu_index == i || t == theme,
+                        selected: (keyboard && app.menu_index == i) || t == theme,
+                        keyboard,
                     };
                     if card(ui, theme, &palette, item, compact) {
                         picked = Some(i);
@@ -199,7 +207,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     icon: None,
                     title: "Back",
                     subtitle: "Return to the main menu",
-                    selected: app.menu_index == Theme::ALL.len(),
+                    selected: keyboard && app.menu_index == Theme::ALL.len(),
+                    keyboard,
                 };
                 if card(ui, theme, &palette, back, compact) {
                     picked = Some(Theme::ALL.len());
@@ -210,7 +219,8 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         icon: Some(theme.icon(icon)),
                         title,
                         subtitle,
-                        selected: app.menu_index == i,
+                        selected: keyboard && app.menu_index == i,
+                        keyboard,
                     };
                     if card(ui, theme, &palette, item, compact) {
                         picked = Some(i);

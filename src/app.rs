@@ -168,9 +168,12 @@ pub struct OpeningState {
 }
 
 pub struct App {
+    sounds: Sounds,
     pub mode: Mode,
     pub previous_mode: Mode,
     pub menu_index: usize,
+    /// The arrow keys are in use, so `menu_index` is highlighted.
+    pub menu_keyboard: bool,
     /// The menu is showing the list of themes.
     pub theme_menu: bool,
     pub save: SaveData,
@@ -188,7 +191,6 @@ pub struct App {
     pub db: DatabaseState,
     pub openings: OpeningState,
     pub book: Arc<Book>,
-    sounds: Sounds,
     repertoire: Arc<HashSet<String>>,
     chesscom: Sender<(ReqId, String)>,
     sink: Sink,
@@ -238,9 +240,11 @@ impl App {
         let settings = profile::detect(save.perf);
         let token = store::load_token().unwrap_or_default();
         App {
+            sounds: Sounds::new(),
             mode: Mode::Menu,
             previous_mode: Mode::Menu,
             menu_index: 0,
+            menu_keyboard: false,
             theme_menu: false,
             save,
             save_path,
@@ -300,7 +304,6 @@ impl App {
                 opponent_at: None,
                 learn_reply: None,
             },
-            sounds: Sounds::new(),
             book: Arc::new(Book::load()),
             repertoire,
             chesscom: chesscom_tx,
